@@ -66,6 +66,9 @@ function caiDatLanDau() {
   q.getRange('E:E').setNumberFormat('dd/mm/yyyy');
   var nk2 = bang.getSheetByName('NhatKy');
   if (nk2 && String(nk2.getRange('B1').getValue()) !== 'Email') nk2.getRange('B1').setValue('Email');
+  // Hẹn giờ 30 phút/lần tự chuyển sẵn file Word/PowerPoint mới sang PDF → người xem mở lần đầu nhanh hơn
+  var coHen = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'chuanBiPdf'; });
+  if (!coHen) ScriptApp.newTrigger('chuanBiPdf').timeBased().everyMinutes(30).create();
   Logger.log('Thư mục gốc (bỏ tài liệu vào đây): ' + thuMuc.getUrl());
   Logger.log('Bảng tính quyền xem: ' + bang.getUrl());
 }
@@ -83,6 +86,7 @@ function doPost(e) {
     var phien = layPhien(yc.token);
     if (yc.viec === 'danhSach') return traVe(danhSach(phien, yc.id));
     if (yc.viec === 'moFile') return traVe(moFile(phien, yc.id, yc.token));
+    if (yc.viec === 'ghiXem') return traVe(ghiXem(phien, yc.id));
     throw new Error('Yêu cầu không hợp lệ.');
   } catch (err) {
     return traVe({ ok: false, loi: String(err && err.message || err) });
@@ -317,4 +321,31 @@ function ghiNhatKy(phien, viec, taiLieu) {
     var bang = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BANG_TINH'));
     bang.getSheetByName('NhatKy').appendRow([new Date(), phien.ma, phien.ten, viec, taiLieu]);
   } catch (e) { /* không chặn việc xem nếu ghi nhật ký lỗi */ }
+}
+
+// Người xem mở file từ bản đã lưu trên máy: vẫn kiểm quyền + ghi nhật ký
+function ghiXem(phien, id) {
+  var tep = DriveApp.getFileById(id);
+  if (!thuocGoi(tep, phien)) throw new Error('Email của bạn không được xem tài liệu này.');
+  ghiNhatKy(phien, 'Xem (bản đã lưu trên máy)', tep.getName());
+  return { ok: true };
+}
+
+// Chạy tự động 30 phút/lần (hẹn giờ tạo trong caiDatLanDau): chuyển sẵn Word/PowerPoint sang PDF
+function chuanBiPdf() {
+  var batDau = Date.now();
+  var goc = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('THU_MUC_GOC'));
+  var hangDoi = [goc], daLam = 0;
+  while (hangDoi.length && Date.now() - batDau < 4 * 60 * 1000) {
+    var tm = hangDoi.shift();
+    var con = tm.getFolders();
+    while (con.hasNext()) { var c = con.next(); if (c.getName().charAt(0) !== '_') hangDoi.push(c); }
+    var tep = tm.getFiles();
+    while (tep.hasNext() && Date.now() - batDau < 4 * 60 * 1000) {
+      var t = tep.next(), loai = MIME_HO_TRO[t.getMimeType()];
+      if (loai !== 'word' && loai !== 'ppt') continue;
+      try { layPdf(t); daLam++; } catch (e) { Logger.log('Không chuyển được ' + t.getName() + ': ' + e); }
+    }
+  }
+  Logger.log('Đã kiểm tra/chuyển ' + daLam + ' file Word/PowerPoint.');
 }

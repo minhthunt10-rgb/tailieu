@@ -59,7 +59,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   function xuLyLoi(err) {
     var m = String(err && err.message || err);
     if (m === 'HET_PHIEN' || m === 'MAY_KHAC' || m === 'HET_QUYEN') {
-      xoaPhien();
+      xoaPhien(); xoaKho();
       dongXem();
       hienMan('manDangNhap'); veBuoc('email');
       $('loiDangNhap').textContent = {
@@ -112,7 +112,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
 
   $('nutThoat').addEventListener('click', function () {
     if (phien) goi({ viec: 'dangXuat', token: phien.token }).catch(function () {});
-    xoaPhien(); duong = []; boNhoFile = {}; thuTuNho = [];
+    xoaPhien(); duong = []; boNhoFile = {}; thuTuNho = []; xoaKho();
     hienMan('manDangNhap'); veBuoc('email');
   });
 
@@ -194,6 +194,61 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     });
   }
 
+  // ---------- Lưu file đã mở trên máy (IndexedDB, đã xáo trộn bằng khoá riêng của máy) ----------
+  var KHO_MAY = { ten: 'gwe-xem-tai-lieu', bang: 'pdf', toiDa: 20 };
+  function moKho() {
+    return new Promise(function (ok, loi) {
+      if (!window.indexedDB) return loi(new Error('khong-idb'));
+      var r = indexedDB.open(KHO_MAY.ten, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore(KHO_MAY.bang, { keyPath: 'k' }); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = function () { loi(r.error); };
+    });
+  }
+  function khoaMay() {
+    var k = null;
+    try { k = localStorage.getItem('gwe-xem-khoa-may'); } catch (e) {}
+    if (!k) {
+      var a = crypto.getRandomValues(new Uint8Array(32));
+      k = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      try { localStorage.setItem('gwe-xem-khoa-may', k); } catch (e) {}
+    }
+    var u = new Uint8Array(32);
+    for (var i = 0; i < 32; i++) u[i] = parseInt(k.substr(i * 2, 2), 16);
+    return u;
+  }
+  function xoTronMay(u) {   // đảo ngược được: gọi 2 lần ra lại như cũ
+    var k = khoaMay(), v = new Uint8Array(u.length);
+    for (var i = 0; i < u.length; i++) v[i] = u[i] ^ k[i & 31] ^ (i * 131 & 255);
+    return v;
+  }
+  function docKho(khoa, ngay) {
+    return moKho().then(function (db) {
+      return new Promise(function (ok) {
+        var r = db.transaction(KHO_MAY.bang).objectStore(KHO_MAY.bang).get(khoa);
+        r.onsuccess = function () {
+          var x = r.result;
+          ok(x && x.ngay === ngay ? xoTronMay(new Uint8Array(x.du)) : null);
+        };
+        r.onerror = function () { ok(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function ghiKho(khoa, ngay, bytes) {
+    moKho().then(function (db) {
+      var b = db.transaction(KHO_MAY.bang, 'readwrite').objectStore(KHO_MAY.bang);
+      b.put({ k: khoa, ngay: ngay, luc: Date.now(), du: xoTronMay(bytes).buffer });
+      var tat = b.getAll();
+      tat.onsuccess = function () {
+        var ds = tat.result.sort(function (a, c) { return c.luc - a.luc; });
+        ds.slice(KHO_MAY.toiDa).forEach(function (x) { b.delete(x.k); });
+      };
+    }).catch(function () {});
+  }
+  function xoaKho() {
+    moKho().then(function (db) { db.transaction(KHO_MAY.bang, 'readwrite').objectStore(KHO_MAY.bang).clear(); }).catch(function () {});
+  }
+
   // ---------- Trang xem ----------
   function moTaiLieu(t) {
     hienMan('manXem');
@@ -212,14 +267,28 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
           : 'File Word mở lần đầu cần chuyển đổi, cô/em chờ thêm chút… ' + s + ' giây';
       }
     }, 1000);
+    var khoaKho = phien.email + '|' + t.id;
+    function taiTuMayChu() {
+      return taiFile({ viec: 'moFile', token: phien.token, id: t.id }, function (da) {
+        if (xem && xem.ma === maXem) $('chuDangTai').textContent = 'Đang tải tài liệu… ' + (da / 1048576).toFixed(1) + ' MB';
+      }).then(function (d) {
+        if (!xem || xem.ma !== maXem) return null;
+        $('chuDangTai').textContent = 'Đang hiển thị…';
+        return xaoTron(b64SangBytes(d.duLieu), phien.token + '|' + t.id);
+      }).then(function (bytes) {
+        if (bytes && t.ngay) ghiKho(khoaKho, t.ngay, bytes);
+        return bytes;
+      });
+    }
     var coSan = boNhoFile[t.id]
       ? Promise.resolve(boNhoFile[t.id])
-      : taiFile({ viec: 'moFile', token: phien.token, id: t.id }, function (da) {
-          if (xem && xem.ma === maXem) $('chuDangTai').textContent = 'Đang tải tài liệu… ' + (da / 1048576).toFixed(1) + ' MB';
-        }).then(function (d) {
-          if (!xem || xem.ma !== maXem) return null;
-          $('chuDangTai').textContent = 'Đang hiển thị…';
-          return xaoTron(b64SangBytes(d.duLieu), phien.token + '|' + t.id);
+      : (t.ngay ? docKho(khoaKho, t.ngay) : Promise.resolve(null)).then(function (daLuu) {
+          if (!daLuu) return taiTuMayChu();
+          // Mở từ bản đã lưu trên máy: vẫn báo máy chủ để kiểm quyền + ghi nhật ký (không phải chờ)
+          goi({ viec: 'ghiXem', token: phien.token, id: t.id }).catch(function (err) {
+            if (/^(HET_PHIEN|MAY_KHAC|HET_QUYEN)$/.test(err.message) || /không được xem/.test(err.message)) xuLyLoi(err);
+          });
+          return daLuu;
         }).then(function (bytes) {
           if (!bytes) return null;
           boNhoFile[t.id] = bytes; thuTuNho.push(t.id);
@@ -392,8 +461,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   function mayChuThu(yc) {
     var GOI = [{ id: 'g1', ten: 'BỘ TEST KIỂM TRA GK1 – GLOBAL 11' }, { id: 'g2', ten: 'ĐỀ THI THỬ THPT 2027' }];
     var TM = {
-      g1: { ten: GOI[0].ten, thuMuc: [{ id: 't9', ten: 'TEST 9 – G11 – GK1 – CB' }], tep: [{ id: 'f1', ten: '[HS] ĐỀ 01 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf' }] },
-      t9: { ten: 'TEST 9 – G11 – GK1 – CB', thuMuc: [], tep: [{ id: 'f2', ten: '[GV] ĐỀ 09 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf' }, { id: 'f3', ten: '[HS] ĐỀ 09 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'word' }] },
+      g1: { ten: GOI[0].ten, thuMuc: [{ id: 't9', ten: 'TEST 9 – G11 – GK1 – CB' }], tep: [{ id: 'f1', ten: '[HS] ĐỀ 01 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf', ngay: 1 }] },
+      t9: { ten: 'TEST 9 – G11 – GK1 – CB', thuMuc: [], tep: [{ id: 'f2', ten: '[GV] ĐỀ 09 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf', ngay: 1 }, { id: 'f3', ten: '[HS] ĐỀ 09 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'word', ngay: 1 }] },
       g2: { ten: GOI[1].ten, thuMuc: [], tep: [] }
     };
     var cho = function (v, ms) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms || 400); }); };
@@ -403,6 +472,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     }
     if (yc.viec === 'danhSach') return cho(Object.assign({ ok: true }, TM[yc.id]));
     if (yc.viec === 'dangXuat') return cho({ ok: true });
+    if (yc.viec === 'ghiXem') return cho({ ok: true });
     if (yc.viec === 'moFile') {
       return fetch('demo/mau.pdf').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
         return xaoTron(new Uint8Array(buf), yc.token + '|' + yc.id);
