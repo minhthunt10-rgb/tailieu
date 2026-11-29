@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kho tài liệu – Ms. Minh Thư</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<!-- ĐĂNG NHẬP -->
+<section id="manDangNhap" class="man">
+  <form id="formDangNhap" class="the-dang-nhap" autocomplete="off">
+    <img src="logo.png" alt="" class="logo-to">
+    <h1>Kho tài liệu</h1>
+    <p class="phu">Grow with English · Tiếng Anh Ms. Minh Thư</p>
+    <label for="oMa">Mã truy cập</label>
+    <input id="oMa" type="text" inputmode="text" spellcheck="false" placeholder="Nhập mã Ms gửi qua Zalo" required>
+    <button type="submit" id="nutVao" class="nut-chinh">Vào xem tài liệu</button>
+    <p id="loiDangNhap" class="loi" role="alert"></p>
+    <p class="ghi-chu">Tài liệu chỉ xem trực tuyến, không tải về. Mỗi mã dùng trên một máy.</p>
+  </form>
+</section>
+
+<!-- THƯ VIỆN -->
+<section id="manThuVien" class="man" hidden>
+  <header class="thanh-tren">
+    <img src="logo.png" alt="" class="logo-nho">
+    <div class="tieu-de">
+      <strong>Kho tài liệu</strong>
+      <span id="tenNguoiXem"></span>
+    </div>
+    <button id="nutThoat" class="nut-phu">Thoát</button>
+  </header>
+  <nav id="duongDan" class="duong-dan" aria-label="Đường dẫn"></nav>
+  <main id="danhSach" class="danh-sach"></main>
+</section>
+
+<!-- TRANG XEM -->
+<section id="manXem" class="man man-xem" hidden>
+  <header class="thanh-xem">
+    <button id="nutQuayLai" class="nut-quay" aria-label="Quay lại">←</button>
+    <div id="tenTaiLieu" class="ten-tai-lieu"></div>
+  </header>
+  <div id="vungTrang" class="vung-trang" tabindex="0"></div>
+  <div id="dangTai" class="dang-tai" hidden><div class="vong"></div><span id="chuDangTai">Đang mở tài liệu…</span></div>
+  <div class="dieu-khien" id="dieuKhien">
+    <button id="nutTruoc" aria-label="Trang trước">‹</button>
+    <span>Trang <input id="oTrang" type="text" inputmode="numeric" value="1"> / <b id="tongTrang">0</b></span>
+    <button id="nutSau" aria-label="Trang sau">›</button>
+    <span class="vach"></span>
+    <button id="nutNho" aria-label="Thu nhỏ">−</button>
+    <span id="mucZoom">100%</span>
+    <button id="nutTo" aria-label="Phóng to">+</button>
+  </div>
+</section>
+
+<div id="thongBao" class="thong-bao" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>
