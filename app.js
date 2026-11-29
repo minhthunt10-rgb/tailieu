@@ -85,55 +85,29 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   function el(tag, cls, chu) { var e = document.createElement(tag); if (cls) e.className = cls; if (chu != null) e.textContent = chu; return e; }
 
   // ---------- Đăng nhập ----------
-  var emailDangNhap = '';
-  function veBuoc(b) {
-    $('buocEmail').hidden = b !== 'email';
-    $('buocMa').hidden = b !== 'ma';
-    setTimeout(function () { (b === 'ma' ? $('oMaSo') : $('oEmail')).focus(); }, 50);
-  }
+  function veBuoc() { setTimeout(function () { ($('oEmail').value ? $('oMatKhau') : $('oEmail')).focus(); }, 50); }
   function loiChu(err) { return String(err && err.message || err).replace(/Failed to fetch|NetworkError.*/, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
-  function guiMa() {
-    var email = $('oEmail').value.trim().toLowerCase();
+  $('formDangNhap').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('oEmail').value.trim().toLowerCase(), mk = $('oMatKhau').value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('loiDangNhap').textContent = 'Hãy nhập đúng địa chỉ email.'; return; }
-    $('nutGuiMa').disabled = true; $('nutGuiMa').textContent = 'Đang gửi mã…'; $('nutGuiLai').disabled = true;
-    $('loiDangNhap').textContent = '';
-    goi({ viec: 'guiMa', email: email }).then(function () {
-      emailDangNhap = email;
-      try { localStorage.setItem(KHOA_EMAIL, email); } catch (e) {}
-      $('emailDaGui').textContent = email;
-      $('oMaSo').value = '';
-      veBuoc('ma');
-    }).catch(function (err) {
-      $('loiDangNhap').textContent = loiChu(err);
-    }).then(function () {
-      $('nutGuiMa').disabled = false; $('nutGuiMa').textContent = 'Gửi mã đăng nhập';
-      setTimeout(function () { $('nutGuiLai').disabled = false; }, 30000);
-    });
-  }
-  function vaoBangMa() {
-    var maSo = $('oMaSo').value.replace(/\D/g, '');
-    if (maSo.length !== 6) { $('loiDangNhap').textContent = 'Mã gồm 6 chữ số.'; return; }
+    if (!mk.trim()) { $('loiDangNhap').textContent = 'Hãy nhập mật khẩu.'; return; }
     $('nutVao').disabled = true; $('nutVao').textContent = 'Đang kiểm tra…'; $('loiDangNhap').textContent = '';
-    goi({ viec: 'dangNhap', email: emailDangNhap, maSo: maSo }).then(function (d) {
+    goi({ viec: 'dangNhap', email: email, matKhau: mk }).then(function (d) {
       phien = { token: d.token, ten: d.ten, email: d.email, goi: d.goi, hetHan: d.hetHan };
       luuPhien();
-      $('oMaSo').value = '';
-      veBuoc('email');
+      try { localStorage.setItem(KHOA_EMAIL, email); } catch (e) {}
+      $('oMatKhau').value = ''; $('oMatKhau').type = 'password'; $('nutHienMk').textContent = 'Hiện';
       vaoThuVien();
     }).catch(function (err) {
       $('loiDangNhap').textContent = loiChu(err);
     }).then(function () { $('nutVao').disabled = false; $('nutVao').textContent = 'Vào xem tài liệu'; });
-  }
-  $('formDangNhap').addEventListener('submit', function (e) {
-    e.preventDefault();
-    if ($('buocMa').hidden) guiMa(); else vaoBangMa();
   });
-  $('oMaSo').addEventListener('input', function () {
-    this.value = this.value.replace(/\D/g, '').slice(0, 6);
-    if (this.value.length === 6 && !$('nutVao').disabled) vaoBangMa();
-  });
-  $('nutGuiLai').onclick = function () { $('oEmail').value = emailDangNhap; guiMa(); };
-  $('nutDoiEmail').onclick = function () { $('loiDangNhap').textContent = ''; veBuoc('email'); };
+  $('nutHienMk').onclick = function () {
+    var an = $('oMatKhau').type === 'password';
+    $('oMatKhau').type = an ? 'text' : 'password';
+    this.textContent = an ? 'Ẩn' : 'Hiện';
+  };
   try { $('oEmail').value = localStorage.getItem(KHOA_EMAIL) || ''; } catch (e) {}
 
   $('nutThoat').addEventListener('click', function () {
@@ -423,12 +397,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
       g2: { ten: GOI[1].ten, thuMuc: [], tep: [] }
     };
     var cho = function (v, ms) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms || 400); }); };
-    if (yc.viec === 'guiMa') {
-      if (!/@gmail\.com$/.test(yc.email)) return cho(null).then(function () { throw new Error('Email này chưa được Ms. Minh Thư cấp quyền xem. (Chế độ thử: dùng email @gmail.com)'); });
-      return cho({ ok: true });
-    }
     if (yc.viec === 'dangNhap') {
-      if (yc.maSo !== '123456') return cho(null).then(function () { throw new Error('Mã không đúng, còn 4 lần thử. (Chế độ thử: mã 123456)'); });
+      if (!/@gmail\.com$/.test(yc.email) || yc.matKhau !== '123456') return cho(null).then(function () { throw new Error('Email hoặc mật khẩu không đúng. Còn 4 lần thử. (Chế độ thử: email @gmail.com, mật khẩu 123456)'); });
       return cho({ ok: true, token: 'tok-thu', ten: 'Trợ giảng thử', email: yc.email, goi: GOI, hetHan: Date.now() + 7 * 86400e3 });
     }
     if (yc.viec === 'danhSach') return cho(Object.assign({ ok: true }, TM[yc.id]));
@@ -448,5 +418,5 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   // ---------- Khởi động ----------
   phien = docPhien();
   if (phien) vaoThuVien(); else hienMan('manDangNhap');
-  if (CHE_DO_THU) $('loiDangNhap').textContent = 'Chế độ thử (chưa nối máy chủ) – email @gmail.com bất kỳ, mã 123456';
+  if (CHE_DO_THU) $('loiDangNhap').textContent = 'Chế độ thử (chưa nối máy chủ) – email @gmail.com bất kỳ, mật khẩu 123456';
 })();

@@ -33,18 +33,18 @@ button { font: inherit; cursor: pointer; }
 .the-dang-nhap h1 { margin: 8px 0 2px; font-size: 26px; color: var(--cam-dam); }
 .phu { margin: 0 0 22px; color: var(--xanh-dam); font-weight: 500; font-size: 14px; }
 .the-dang-nhap label { display: block; text-align: left; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
-#oEmail, #oMaSo {
+#oEmail, #oMatKhau {
   width: 100%; padding: 12px 14px; font-size: 17px; border: 2px solid var(--vien);
   border-radius: 10px; outline: none; font-family: inherit;
 }
-#oEmail:focus, #oMaSo:focus { border-color: var(--cam); }
-.o-ma-so { text-align: center; font-size: 26px !important; letter-spacing: 10px; font-weight: 700; }
-.da-gui { text-align: left; font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
-.da-gui b { word-break: break-all; color: var(--cam-dam); }
-.lien-ket { display: flex; justify-content: space-between; margin-top: 10px; }
-.lien-ket button { border: 0; background: none; color: var(--xanh-dam); font-weight: 600; font-size: 14px; padding: 4px 0; }
-.lien-ket button:hover { text-decoration: underline; }
-.lien-ket button:disabled { color: var(--mo); text-decoration: none; cursor: default; }
+#oEmail:focus, #oMatKhau:focus { border-color: var(--cam); }
+.nhan-mk { margin-top: 14px; }
+.o-mk { position: relative; }
+#oMatKhau { padding-right: 64px; }
+#nutHienMk {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  border: 0; background: none; color: var(--xanh-dam); font-weight: 600; font-size: 14px; padding: 6px 8px;
+}
 .nut-chinh {
   width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 10px;
   background: var(--xanh); color: #fff; font-weight: 700; font-size: 16px;

@@ -1,6 +1,6 @@
 # KHO TÀI LIỆU XEM ONLINE – Hướng dẫn cài đặt
 
-Trang cho người xem đọc tài liệu Drive của cô dạng từng trang ảnh: **không có nút tải về, không có link Drive, không in, không chuột phải**, mỗi trang có dấu chìm tên người xem + msminhthu.com. Chỉ những **email cô cấp** mới đăng nhập được: người xem gõ email, máy chủ gửi **mã 6 số** về đúng hộp thư đó, gõ mã là vào (giữ đăng nhập 7 ngày trên máy đó).
+Trang cho người xem đọc tài liệu Drive của cô dạng từng trang ảnh: **không có nút tải về, không có link Drive, không in, không chuột phải**, mỗi trang có dấu chìm tên người xem + msminhthu.com. Chỉ người có **email + mật khẩu do cô cấp** (trong bảng tính) mới đăng nhập được; giữ đăng nhập 7 ngày trên máy đó. Sai mật khẩu 5 lần thì khoá 15 phút.
 
 ## Cách hoạt động
 - File trên Drive vẫn để **riêng tư** (không bật "Bất kỳ ai có đường liên kết"). Chỉ máy chủ Apps Script (chạy bằng tài khoản cô) đọc được.
@@ -21,18 +21,18 @@ Trang cho người xem đọc tài liệu Drive của cô dạng từng trang �
 - Trong thư mục **KHO TÀI LIỆU XEM ONLINE**, tạo thư mục con cho từng gói, ví dụ `BỘ TEST GK1 – GLOBAL 11`, rồi kéo file vào. Không cần chia sẻ gì thêm.
 
 ## Bước 3 – Cấp quyền cho người xem (bảng tính QUYỀN XEM TÀI LIỆU, trang QuyenXem)
-| Email được cấp | Họ tên | Gói được xem | Hạn dùng | Ghi chú |
-|---|---|---|---|---|
-| trogiang.lan@gmail.com | Lan (trợ giảng) | BỘ TEST GK1 – GLOBAL 11 | 30/06/2027 | |
-| gvhuong@gmail.com | Cô Hương | BỘ TEST GK1 – GLOBAL 11, ĐỀ THI THỬ THPT 2027 | | |
+| Email được cấp | Mật khẩu | Họ tên | Gói được xem | Hạn dùng | Ghi chú |
+|---|---|---|---|---|---|
+| trogiang.lan@gmail.com | Lan@2027 | Lan (trợ giảng) | BỘ TEST GK1 – GLOBAL 11 | 30/06/2027 | |
+| gvhuong@gmail.com | huong.k11 | Cô Hương | BỘ TEST GK1 – GLOBAL 11, ĐỀ THI THỬ THPT 2027 | | |
 
-- **Email**: email thật của người xem (Gmail hay email khác đều được), vì mã đăng nhập gửi về đó.
+- **Email**: email của người xem (dùng làm tên đăng nhập, có dấu chìm trên tài liệu).
+- **Mật khẩu**: cô tự đặt, phân biệt chữ hoa/thường. Đổi mật khẩu là máy đang đăng nhập bị thoát trong 10 phút.
 - **Gói được xem**: gõ đúng tên thư mục gói (không phân biệt hoa thường, có dấu hay không), nhiều gói cách bằng dấu phẩy; `*` = tất cả gói.
 - **Hạn dùng** để trống = không hạn.
-- **Thu hồi quyền**: xoá dòng (hoặc sửa hạn). Trong vòng 10 phút người đó bị thoát ra.
+- **Thu hồi quyền**: xoá dòng, đổi mật khẩu hoặc sửa hạn. Trong vòng 10 phút người đó bị thoát ra.
 - Mỗi email chỉ xem **1 máy cùng lúc**: đăng nhập máy mới thì máy cũ bị thoát. Muốn bỏ: sửa `MOT_MAY: false`.
-- Trang **NhatKy** ghi lại ai xin mã, đăng nhập, mở file nào, lúc nào.
-- Gmail cá nhân gửi được khoảng 100 email mã/ngày.
+- Trang **NhatKy** ghi lại ai đăng nhập, mở file nào, lúc nào.
 
 ## Sửa Apps Script sau này
 Dán code mới → chạy lại hàm **caiDatLanDau** (cấp quyền mới nếu Google hỏi) → **Triển khai → Quản lý các bản triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai** (giữ nguyên link `/exec`).
