@@ -8,7 +8,7 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -18,11 +18,19 @@
     <img src="logo.png" alt="" class="logo-to">
     <h1>Kho tài liệu</h1>
     <p class="phu">Grow with English · Tiếng Anh Ms. Minh Thư</p>
-    <label for="oMa">Mã truy cập</label>
-    <input id="oMa" type="text" inputmode="text" spellcheck="false" placeholder="Nhập mã Ms gửi qua Zalo" required>
-    <button type="submit" id="nutVao" class="nut-chinh">Vào xem tài liệu</button>
+    <div id="buocEmail">
+      <label for="oEmail">Email được Ms cấp quyền</label>
+      <input id="oEmail" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="vidu@gmail.com">
+      <button type="submit" id="nutGuiMa" class="nut-chinh">Gửi mã đăng nhập</button>
+    </div>
+    <div id="buocMa" hidden>
+      <p class="da-gui">Ms đã gửi mã 6 số tới <b id="emailDaGui"></b>. Mở hộp thư (xem cả mục Spam/Quảng cáo) rồi nhập mã:</p>
+      <input id="oMaSo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="• • • • • •" class="o-ma-so">
+      <button type="submit" id="nutVao" class="nut-chinh">Vào xem tài liệu</button>
+      <div class="lien-ket"><button type="button" id="nutGuiLai">Gửi lại mã</button><button type="button" id="nutDoiEmail">Đổi email</button></div>
+    </div>
     <p id="loiDangNhap" class="loi" role="alert"></p>
-    <p class="ghi-chu">Tài liệu chỉ xem trực tuyến, không tải về. Mỗi mã dùng trên một máy.</p>
+    <p class="ghi-chu">Tài liệu chỉ xem trực tuyến, không tải về. Mỗi email chỉ xem trên một máy cùng lúc.</p>
   </form>
 </section>
 
@@ -62,6 +70,6 @@
 <div id="thongBao" class="thong-bao" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
