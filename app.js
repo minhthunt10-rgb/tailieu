@@ -121,7 +121,56 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     $('tenNguoiXem').textContent = 'Xin chào, ' + (phien.ten || phien.email);
     hienMan('manThuVien');
     duong = [];
+    if (maCanTim) { timTheoMa(maCanTim); return; }
     if (phien.goi.length === 1) moThuMuc(phien.goi[0]); else veGoc();
+  }
+
+  // ---------- Mở tài liệu theo mã (link từ nhà sách: ?ma=NP9T1) ----------
+  // Mã nằm trong tên file trên Drive, ví dụ "NP9T1 - Chuyên đề ngữ pháp 9 Tập 1 (HS)".
+  var KHOA_MA = 'gwe-xem-ma-can-tim';
+  var maCanTim = (function () {
+    var m = /[?&#]ma=([^&#]+)/.exec(location.search + location.hash), ma = '';
+    if (m) { try { ma = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { ma = m[1]; } }
+    ma = ma.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 30);
+    try {
+      if (ma) sessionStorage.setItem(KHOA_MA, ma); else ma = sessionStorage.getItem(KHOA_MA) || '';
+    } catch (e) {}
+    if (m) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]ma=[^&#]*/, '').replace(/^&/, '?'));
+    return ma;
+  })();
+  function khopMa(ten, ma) {
+    var t = String(ten).toUpperCase(), vt = t.indexOf(ma);
+    while (vt >= 0) {
+      var truoc = vt ? t.charAt(vt - 1) : ' ', sau = t.charAt(vt + ma.length) || ' ';
+      if (!/[A-Z0-9]/.test(truoc) && !/[A-Z0-9]/.test(sau)) return true;
+      vt = t.indexOf(ma, vt + 1);
+    }
+    return false;
+  }
+  function veLaiThuVien() { duong = []; if (phien.goi.length === 1) moThuMuc(phien.goi[0]); else veGoc(); }
+  function timTheoMa(ma) {
+    maCanTim = '';
+    try { sessionStorage.removeItem(KHOA_MA); } catch (e) {}
+    var ds = $('danhSach'); ds.innerHTML = ''; $('duongDan').innerHTML = '';
+    var cho = el('div', 'khung-cho'); cho.appendChild(el('div', 'vong')); ds.appendChild(cho);
+    ds.appendChild(el('p', 'trong', 'Đang tìm tài liệu mã ' + ma + '…'));
+    var hang = phien.goi.map(function (g) { return { id: g.id, duong: [{ id: g.id, ten: g.ten }] }; });
+    var daMo = 0, TOI_DA = 80;
+    function buoc() {
+      if (!hang.length || daMo >= TOI_DA) return Promise.resolve(null);
+      var tm = hang.shift(); daMo++;
+      return goi({ viec: 'danhSach', token: phien.token, id: tm.id }).then(function (d) {
+        for (var i = 0; i < d.tep.length; i++) if (khopMa(d.tep[i].ten, ma)) return { tep: d.tep[i], duong: tm.duong };
+        d.thuMuc.forEach(function (t) { hang.push({ id: t.id, duong: tm.duong.concat([{ id: t.id, ten: t.ten }]) }); });
+        return buoc();
+      });
+    }
+    buoc().then(function (kq) {
+      if (!kq) { veLaiThuVien(); thongBao('Không tìm thấy tài liệu mã ' + ma + ' trong gói của em. Em nhắn Ms qua Zalo nhé.'); return; }
+      duong = kq.duong.slice(0, -1);
+      moThuMuc(kq.duong[kq.duong.length - 1]);
+      moTaiLieu(kq.tep);
+    }).catch(function (err) { if (phien) veLaiThuVien(); xuLyLoi(err); });
   }
 
   function veDuongDan() {
@@ -488,5 +537,6 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   // ---------- Khởi động ----------
   phien = docPhien();
   if (phien) vaoThuVien(); else hienMan('manDangNhap');
+  if (!phien && maCanTim) $('loiDangNhap').textContent = 'Đăng nhập để xem tài liệu mã ' + maCanTim + '.';
   if (CHE_DO_THU) $('loiDangNhap').textContent = 'Chế độ thử (chưa nối máy chủ) – email @gmail.com bất kỳ, mật khẩu 123456';
 })();
