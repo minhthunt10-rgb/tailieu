@@ -83,6 +83,7 @@ function doPost(e) {
     var yc = JSON.parse(e.postData.contents || '{}');
     if (yc.viec === 'dangNhap') return traVe(dangNhap(yc.email, yc.matKhau));
     if (yc.viec === 'dangXuat') { xoaPhien(yc.token); return traVe({ ok: true }); }
+    if (yc.viec === 'moTheoMa') return traVe(moTheoMa(yc.ma));
     var phien = layPhien(yc.token);
     if (yc.viec === 'danhSach') return traVe(danhSach(phien, yc.id));
     if (yc.viec === 'moFile') return traVe(moFile(phien, yc.id, yc.token));
@@ -269,6 +270,58 @@ function moFile(phien, id, token) {
   xaoTron(bytes, token + '|' + id);
   ghiNhatKy(phien, 'Xem', tep.getName());
   return { ok: true, ten: tep.getName().replace(/\.(pdf|docx?|pptx?)$/i, ''), duLieu: Utilities.base64Encode(bytes) };
+}
+
+// ===== MỞ THEO MÃ (học sinh gõ mã ở nhà sách, KHÔNG cần đăng nhập) =====
+// Chỉ mở file trong KHO TÀI LIỆU XEM ONLINE có tên BẮT ĐẦU bằng mã, ví dụ "HK12D1 - Đề ôn HKI lớp 12 số 1 (HS).docx".
+// Mã: 4–30 kí tự, có cả chữ và số (không dấu). File không có mã ở đầu tên thì không ai mở được bằng mã.
+function chuanMa(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 30); }
+function tenCoMa(ten, ma) {
+  var t = String(ten).trim().toUpperCase();
+  return t.indexOf(ma) === 0 && !/[A-Z0-9]/.test(t.charAt(ma.length));
+}
+function namTrongKho(tep, idGoc) {
+  var hangDoi = [tep], daXem = {}, buoc = 0;
+  while (hangDoi.length && buoc < 60) {
+    var x = hangDoi.shift(); buoc++;
+    var id = x.getId();
+    if (daXem[id]) continue;
+    daXem[id] = 1;
+    if (x !== tep && x.getName().charAt(0) === '_') continue;   // bỏ thư mục ẩn (_ban_pdf_tu_dong…)
+    if (id === idGoc) return true;
+    var cha = x.getParents();
+    while (cha.hasNext()) hangDoi.push(cha.next());
+  }
+  return false;
+}
+function moTheoMa(maNhap) {
+  var ma = chuanMa(maNhap);
+  if (!/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9._-]{4,30}$/.test(ma)) throw new Error('Mã tài liệu không đúng. Em kiểm tra lại mã in trên tài liệu nhé.');
+  var cache = CacheService.getScriptCache();
+  var sai = +(cache.get('maSai') || 0);
+  if (sai >= 40) throw new Error('Có quá nhiều lần nhập sai mã. Em thử lại sau ít phút nhé.');
+  var idGoc = PropertiesService.getScriptProperties().getProperty('THU_MUC_GOC');
+  var tep = null, idDaBiet = cache.get('ma:' + ma);
+  if (idDaBiet) {
+    try { var f0 = DriveApp.getFileById(idDaBiet); if (!f0.isTrashed() && tenCoMa(f0.getName(), ma)) tep = f0; } catch (e) {}
+  }
+  if (!tep) {
+    var it = DriveApp.searchFiles('title contains "' + ma + '" and trashed = false');
+    while (it.hasNext()) {
+      var f = it.next();
+      if (MIME_HO_TRO[f.getMimeType()] && tenCoMa(f.getName(), ma) && namTrongKho(f, idGoc)) { tep = f; break; }
+    }
+  }
+  if (!tep) {
+    cache.put('maSai', String(sai + 1), 300);
+    throw new Error('Không tìm thấy tài liệu mã ' + ma + '. Em kiểm tra lại mã hoặc nhắn Ms qua Zalo nhé.');
+  }
+  cache.put('ma:' + ma, tep.getId(), 21600);
+  var bytes = layPdf(tep).getBytes();
+  if (bytes.length > CAU_HINH.MB_TOI_DA * 1048576) throw new Error('File quá lớn để xem online. Hãy tách nhỏ file.');
+  xaoTron(bytes, 'ma|' + ma + '|' + tep.getId());
+  ghiNhatKy({ ma: '(mã ' + ma + ')', ten: 'Xem không đăng nhập' }, 'Xem theo mã', tep.getName());
+  return { ok: true, id: tep.getId(), ten: tep.getName().replace(/^\S+\s*[-–:·]?\s*/, '').replace(/\.(pdf|docx?|pptx?)$/i, ''), duLieu: Utilities.base64Encode(bytes) };
 }
 
 // Xáo 8 KB đầu và 8 KB cuối bằng khoá SHA-256(token|id) – trang xem tự giải mã.

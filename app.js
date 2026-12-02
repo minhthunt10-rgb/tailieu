@@ -121,56 +121,19 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     $('tenNguoiXem').textContent = 'Xin chào, ' + (phien.ten || phien.email);
     hienMan('manThuVien');
     duong = [];
-    if (maCanTim) { timTheoMa(maCanTim); return; }
     if (phien.goi.length === 1) moThuMuc(phien.goi[0]); else veGoc();
   }
 
-  // ---------- Mở tài liệu theo mã (link từ nhà sách: ?ma=NP9T1) ----------
-  // Mã nằm trong tên file trên Drive, ví dụ "NP9T1 - Chuyên đề ngữ pháp 9 Tập 1 (HS)".
-  var KHOA_MA = 'gwe-xem-ma-can-tim';
+  // ---------- Mở tài liệu theo mã (link từ nhà sách: ?ma=HK12D1) – KHÔNG cần đăng nhập ----------
+  // Máy chủ chỉ mở file trong kho có tên BẮT ĐẦU bằng mã, ví dụ "HK12D1 - Đề ôn HKI lớp 12 số 1 (HS)".
   var maCanTim = (function () {
     var m = /[?&#]ma=([^&#]+)/.exec(location.search + location.hash), ma = '';
     if (m) { try { ma = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { ma = m[1]; } }
-    ma = ma.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 30);
-    try {
-      if (ma) sessionStorage.setItem(KHOA_MA, ma); else ma = sessionStorage.getItem(KHOA_MA) || '';
-    } catch (e) {}
-    if (m) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]ma=[^&#]*/, '').replace(/^&/, '?'));
-    return ma;
+    return ma.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 30);
   })();
-  function khopMa(ten, ma) {
-    var t = String(ten).toUpperCase(), vt = t.indexOf(ma);
-    while (vt >= 0) {
-      var truoc = vt ? t.charAt(vt - 1) : ' ', sau = t.charAt(vt + ma.length) || ' ';
-      if (!/[A-Z0-9]/.test(truoc) && !/[A-Z0-9]/.test(sau)) return true;
-      vt = t.indexOf(ma, vt + 1);
-    }
-    return false;
-  }
-  function veLaiThuVien() { duong = []; if (phien.goi.length === 1) moThuMuc(phien.goi[0]); else veGoc(); }
-  function timTheoMa(ma) {
-    maCanTim = '';
-    try { sessionStorage.removeItem(KHOA_MA); } catch (e) {}
-    var ds = $('danhSach'); ds.innerHTML = ''; $('duongDan').innerHTML = '';
-    var cho = el('div', 'khung-cho'); cho.appendChild(el('div', 'vong')); ds.appendChild(cho);
-    ds.appendChild(el('p', 'trong', 'Đang tìm tài liệu mã ' + ma + '…'));
-    var hang = phien.goi.map(function (g) { return { id: g.id, duong: [{ id: g.id, ten: g.ten }] }; });
-    var daMo = 0, TOI_DA = 80;
-    function buoc() {
-      if (!hang.length || daMo >= TOI_DA) return Promise.resolve(null);
-      var tm = hang.shift(); daMo++;
-      return goi({ viec: 'danhSach', token: phien.token, id: tm.id }).then(function (d) {
-        for (var i = 0; i < d.tep.length; i++) if (khopMa(d.tep[i].ten, ma)) return { tep: d.tep[i], duong: tm.duong };
-        d.thuMuc.forEach(function (t) { hang.push({ id: t.id, duong: tm.duong.concat([{ id: t.id, ten: t.ten }]) }); });
-        return buoc();
-      });
-    }
-    buoc().then(function (kq) {
-      if (!kq) { veLaiThuVien(); thongBao('Không tìm thấy tài liệu mã ' + ma + ' trong gói của em. Em nhắn Ms qua Zalo nhé.'); return; }
-      duong = kq.duong.slice(0, -1);
-      moThuMuc(kq.duong[kq.duong.length - 1]);
-      moTaiLieu(kq.tep);
-    }).catch(function (err) { if (phien) veLaiThuVien(); xuLyLoi(err); });
+  var NHA_SACH = 'https://nhasach.msminhthu.com/';
+  function moTheoMa(ma) {
+    moTaiLieu({ id: 'ma:' + ma, ten: 'Tài liệu mã ' + ma, theoMa: ma });
   }
 
   function veDuongDan() {
@@ -305,9 +268,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     $('vungTrang').innerHTML = '';
     $('tongTrang').textContent = '0'; $('oTrang').value = '1';
     $('dangTai').hidden = false; $('chuDangTai').textContent = 'Đang mở tài liệu…';
-    history.pushState({ xem: 1 }, '');
+    if (!t.theoMa) history.pushState({ xem: 1 }, '');
     var maXem = Date.now();
-    xem = { ma: maXem, pdf: null, trang: [], zoom: 1, obs: null };
+    xem = { ma: maXem, pdf: null, trang: [], zoom: 1, obs: null, theoMa: t.theoMa || '' };
     var batDau = Date.now();
     var henChu = setInterval(function () {
       var s = Math.round((Date.now() - batDau) / 1000);
@@ -316,22 +279,24 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
           : 'File Word mở lần đầu cần chuyển đổi, cô/em chờ thêm chút… ' + s + ' giây';
       }
     }, 1000);
-    var khoaKho = phien.email + '|' + t.id;
+    var khoaKho = t.theoMa ? '' : phien.email + '|' + t.id;
     function taiTuMayChu() {
-      return taiFile({ viec: 'moFile', token: phien.token, id: t.id }, function (da) {
+      var yc = t.theoMa ? { viec: 'moTheoMa', ma: t.theoMa } : { viec: 'moFile', token: phien.token, id: t.id };
+      return taiFile(yc, function (da) {
         if (xem && xem.ma === maXem) $('chuDangTai').textContent = 'Đang tải tài liệu… ' + (da / 1048576).toFixed(1) + ' MB';
       }).then(function (d) {
         if (!xem || xem.ma !== maXem) return null;
         $('chuDangTai').textContent = 'Đang hiển thị…';
+        if (t.theoMa) { $('tenTaiLieu').textContent = d.ten || t.ten; return xaoTron(b64SangBytes(d.duLieu), 'ma|' + t.theoMa + '|' + d.id); }
         return xaoTron(b64SangBytes(d.duLieu), phien.token + '|' + t.id);
       }).then(function (bytes) {
-        if (bytes && t.ngay) ghiKho(khoaKho, t.ngay, bytes);
+        if (bytes && t.ngay && khoaKho) ghiKho(khoaKho, t.ngay, bytes);
         return bytes;
       });
     }
     var coSan = boNhoFile[t.id]
       ? Promise.resolve(boNhoFile[t.id])
-      : (t.ngay ? docKho(khoaKho, t.ngay) : Promise.resolve(null)).then(function (daLuu) {
+      : (t.ngay && khoaKho ? docKho(khoaKho, t.ngay) : Promise.resolve(null)).then(function (daLuu) {
           if (!daLuu) return taiTuMayChu();
           // Mở từ bản đã lưu trên máy: vẫn báo máy chủ để kiểm quyền + ghi nhật ký (không phải chờ)
           goi({ viec: 'ghiXem', token: phien.token, id: t.id }).catch(function (err) {
@@ -363,7 +328,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     }).catch(function (err) {
       clearInterval(henChu);
       $('dangTai').hidden = true;
-      dongXem(); hienMan('manThuVien');
+      dongXem();
+      if (t.theoMa) {
+        var loiMa = /^(HET_PHIEN|MAY_KHAC|HET_QUYEN)$/.test(String(err && err.message)) ? 'Máy chủ đang cập nhật, em thử lại sau ít phút nhé.' : loiChu(err);
+        if (phien) { vaoThuVien(); thongBao(loiMa); }
+        else { hienMan('manDangNhap'); $('loiDangNhap').textContent = loiMa; }
+        return;
+      }
+      hienMan('manThuVien');
       xuLyLoi(err);
     });
   }
@@ -428,7 +400,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
 
   // Dấu chìm: tên người xem + msminhthu.com in chéo, mờ
   function veDauChim(ctx, W, H, dpr) {
-    var chu = (phien.ten ? phien.ten + ' · ' : '') + phien.email + ' · msminhthu.com';
+    var chu = xem && xem.theoMa ? 'Mã ' + xem.theoMa + ' · Tiếng Anh Ms. Minh Thư · msminhthu.com'
+      : (phien.ten ? phien.ten + ' · ' : '') + phien.email + ' · msminhthu.com';
     ctx.save();
     ctx.globalAlpha = 0.11;
     ctx.fillStyle = '#e06a10';
@@ -485,9 +458,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     xem = null;
     $('vungTrang').innerHTML = '';
   }
-  $('nutQuayLai').onclick = function () { history.back(); };
+  $('nutQuayLai').onclick = function () {
+    if (xem && xem.theoMa) { dongXem(); if (phien) vaoThuVien(); else location.href = NHA_SACH; return; }
+    history.back();
+  };
   window.addEventListener('popstate', function () {
-    if (xem) { dongXem(); hienMan('manThuVien'); }
+    if (xem && !xem.theoMa) { dongXem(); hienMan('manThuVien'); }
   });
   var henResize;
   window.addEventListener('resize', function () {
@@ -522,6 +498,16 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     if (yc.viec === 'danhSach') return cho(Object.assign({ ok: true }, TM[yc.id]));
     if (yc.viec === 'dangXuat') return cho({ ok: true });
     if (yc.viec === 'ghiXem') return cho({ ok: true });
+    if (yc.viec === 'moTheoMa') {
+      if (!/^HK12D[12]$/.test(yc.ma)) return cho(null).then(function () { throw new Error('Không tìm thấy tài liệu mã ' + yc.ma + '. (Chế độ thử: mã HK12D1 hoặc HK12D2)'); });
+      return fetch('demo/mau.pdf').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+        return xaoTron(new Uint8Array(buf), 'ma|' + yc.ma + '|demo');
+      }).then(function (u) {
+        var s = '', B = 0x8000;
+        for (var i = 0; i < u.length; i += B) s += String.fromCharCode.apply(null, u.subarray(i, i + B));
+        return { ok: true, id: 'demo', ten: 'ĐỀ ÔN TẬP CUỐI HKI LỚP 12 (thử)', duLieu: btoa(s) };
+      });
+    }
     if (yc.viec === 'moFile') {
       return fetch('demo/mau.pdf').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
         return xaoTron(new Uint8Array(buf), yc.token + '|' + yc.id);
@@ -536,7 +522,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
 
   // ---------- Khởi động ----------
   phien = docPhien();
-  if (phien) vaoThuVien(); else hienMan('manDangNhap');
-  if (!phien && maCanTim) $('loiDangNhap').textContent = 'Đăng nhập để xem tài liệu mã ' + maCanTim + '.';
-  if (CHE_DO_THU) $('loiDangNhap').textContent = 'Chế độ thử (chưa nối máy chủ) – email @gmail.com bất kỳ, mật khẩu 123456';
+  if (maCanTim) moTheoMa(maCanTim);
+  else if (phien) vaoThuVien(); else hienMan('manDangNhap');
+  if (CHE_DO_THU && !maCanTim) $('loiDangNhap').textContent = 'Chế độ thử (chưa nối máy chủ) – email @gmail.com bất kỳ, mật khẩu 123456';
 })();
