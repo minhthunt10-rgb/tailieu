@@ -294,17 +294,32 @@ function namTrongKho(tep, idGoc) {
   }
   return false;
 }
+// Bảng "Tài liệu theo mã | TÀI LIỆU CHIA SẺ CỘNG ĐỒNG": A Mã | B Tên tài liệu | C Link Drive (file của cô).
+// Cô thêm 1 dòng là học sinh gõ mã ở nhà sách xem được ngay (chỉ xem, không tải, không in).
+var BANG_MA_ID = '1Kd4efqHWUXVKpamFsBgPTIY4M7itfZxWfV9DgMXI3UQ';
+function maGon(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function timTrongBangMa(ma) {
+  var can = maGon(ma);
+  var dong = SpreadsheetApp.openById(BANG_MA_ID).getSheets()[0].getDataRange().getDisplayValues();
+  for (var i = 1; i < dong.length; i++) {
+    if (maGon(dong[i][0]) !== can) continue;
+    var id = (/\/d\/([\w-]{20,})/.exec(dong[i][2]) || /[?&]id=([\w-]{20,})/.exec(dong[i][2]) || [])[1];
+    if (!id) throw new Error('Tài liệu mã ' + ma + ' chưa có link đúng. Em nhắn Ms qua Zalo nhé.');
+    var tep = DriveApp.getFileById(id);
+    if (tep.isTrashed() || !MIME_HO_TRO[tep.getMimeType()]) throw new Error('Tài liệu mã ' + ma + ' chưa xem được. Em nhắn Ms qua Zalo nhé.');
+    return { tep: tep, tenBang: String(dong[i][1] || '').trim() };
+  }
+  return null;
+}
 function moTheoMa(maNhap) {
   var ma = chuanMa(maNhap);
-  if (!/^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9._-]{4,30}$/.test(ma)) throw new Error('Mã tài liệu không đúng. Em kiểm tra lại mã in trên tài liệu nhé.');
+  if (!/^[A-Z0-9._-]{3,30}$/.test(ma)) throw new Error('Mã tài liệu không đúng. Em kiểm tra lại mã Ms gửi nhé.');
   var cache = CacheService.getScriptCache();
   var sai = +(cache.get('maSai') || 0);
   if (sai >= 40) throw new Error('Có quá nhiều lần nhập sai mã. Em thử lại sau ít phút nhé.');
   var idGoc = PropertiesService.getScriptProperties().getProperty('THU_MUC_GOC');
-  var tep = null, idDaBiet = cache.get('ma:' + ma);
-  if (idDaBiet) {
-    try { var f0 = DriveApp.getFileById(idDaBiet); if (!f0.isTrashed() && tenCoMa(f0.getName(), ma)) tep = f0; } catch (e) {}
-  }
+  var tep = timTrongBangMa(ma), tenHien = '';
+  if (tep) { tenHien = tep.tenBang; tep = tep.tep; }
   if (!tep) {
     var it = DriveApp.searchFiles('title contains "' + ma + '" and trashed = false');
     while (it.hasNext()) {
@@ -316,12 +331,11 @@ function moTheoMa(maNhap) {
     cache.put('maSai', String(sai + 1), 300);
     throw new Error('Không tìm thấy tài liệu mã ' + ma + '. Em kiểm tra lại mã hoặc nhắn Ms qua Zalo nhé.');
   }
-  cache.put('ma:' + ma, tep.getId(), 21600);
   var bytes = layPdf(tep).getBytes();
   if (bytes.length > CAU_HINH.MB_TOI_DA * 1048576) throw new Error('File quá lớn để xem online. Hãy tách nhỏ file.');
   xaoTron(bytes, 'ma|' + ma + '|' + tep.getId());
   ghiNhatKy({ ma: '(mã ' + ma + ')', ten: 'Xem không đăng nhập' }, 'Xem theo mã', tep.getName());
-  return { ok: true, id: tep.getId(), ten: tep.getName().replace(/^\S+\s*[-–:·]?\s*/, '').replace(/\.(pdf|docx?|pptx?)$/i, ''), duLieu: Utilities.base64Encode(bytes) };
+  return { ok: true, id: tep.getId(), ten: tenHien || tep.getName().replace(/^\S+\s*[-–:·]?\s*/, '').replace(/\.(pdf|docx?|pptx?)$/i, ''), duLieu: Utilities.base64Encode(bytes) };
 }
 
 // Xáo 8 KB đầu và 8 KB cuối bằng khoá SHA-256(token|id) – trang xem tự giải mã.
