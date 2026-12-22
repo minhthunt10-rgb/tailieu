@@ -16,10 +16,11 @@ img{-webkit-user-drag:none;pointer-events:none}
 .sl.back{animation-name:slback}
 @keyframes slback{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
 .b{position:absolute;font-size:24px;color:var(--ink)}
-.wm{position:absolute;left:400px;top:120px;width:480px;height:480px;opacity:.1;z-index:50;pointer-events:none}
+.wm{position:absolute;left:330px;top:40px;width:620px;height:620px;opacity:.1;z-index:50;pointer-events:none}
 .logo{position:absolute;right:16px;top:8px;width:120px;height:120px}
 .foot{position:absolute;bottom:12px;left:48px;right:48px;display:flex;justify-content:space-between;font:italic bold 15px Arial;z-index:2}
-.foot .l{color:var(--g)}.foot .r{color:var(--o)}.foot .who{font:13px Arial;color:#9a9a9a;opacity:.7;align-self:flex-end}
+.foot .l{color:var(--g)}.foot .r{color:var(--o)}.foot .who{position:absolute;left:50%;transform:translateX(-50%);bottom:-11px;font:11px Arial;color:#9a9a9a;opacity:.7;white-space:nowrap}
+.foot .slg{font:bold 15px Arial;white-space:nowrap}.foot .slg i{color:var(--o)}.foot .slg b{color:var(--g)}.div .foot .slg b,.div .foot .slg i{color:#fff}
 .div .foot .l{color:#e9f3e2}.div .foot .r{color:#fde5d3}
 .cover,.end{background:var(--gt)}
 .div{background:linear-gradient(135deg,#5a9a3c,#3f7d2b 55%,#2c6020)}
@@ -105,7 +106,7 @@ if(!D || !D.slides){ location.replace('../index.html'); return; }
 document.title = D.title;
 var S = D.slides;
 var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
-var FOOT = '<div class="foot"><span class="l">Grow with English</span>' + (NGUOI ? '<span class="who">' + esc((NGUOI.ten ? NGUOI.ten + ' · ' : '') + NGUOI.email) + '</span>' : '') + '<span class="r">Tiếng Anh Ms. Minh Thư (0966.101.957)</span></div>';
+var FOOT = '<div class="foot"><span class="l">Grow with English</span><span class="slg"><b>Học hôm nay, vững bước ngày mai</b> – <i>Learn today, lead tomorrow.</i></span>' + (NGUOI ? '<span class="who">' + esc((NGUOI.ten ? NGUOI.ten + ' · ' : '') + NGUOI.email) + '</span>' : '') + '<span class="r">Tiếng Anh Ms. Minh Thư (0966.101.957)</span></div>';
 var WM = '<img class="wm" src="logo.png" alt="">';
 
 /* ---------- tiếng ---------- */
