@@ -84,6 +84,7 @@ button { font: inherit; cursor: pointer; }
 .muc .bieu.pdf { background: #d84b3c; }
 .muc .bieu.word, .muc .bieu.gdoc { background: #2f6bd8; }
 .muc .bieu.ppt, .muc .bieu.gslide { background: #e08a1e; }
+.muc .bieu.baigiang { background: #5a923f; font-size: 10px; }
 .muc .bieu.gsheet { background: var(--xanh); }
 .muc .chu { min-width: 0; }
 .muc .chu b { display: block; font-weight: 600; font-size: 15px; line-height: 1.35; word-break: break-word; }

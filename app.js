@@ -167,7 +167,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     return b;
   }
 
-  var NHAN_LOAI = { pdf: 'PDF', word: 'DOC', gdoc: 'DOC', ppt: 'PPT', gslide: 'PPT', gsheet: 'XLS' };
+  var NHAN_LOAI = { pdf: 'PDF', word: 'DOC', gdoc: 'DOC', ppt: 'PPT', gslide: 'PPT', gsheet: 'XLS', baigiang: 'CHIẾU' };
 
   function moThuMuc(tm) {
     duong.push({ id: tm.id, ten: tm.ten });
@@ -181,7 +181,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
         var b = el('button', 'muc');
         b.appendChild(el('span', 'bieu ' + t.loai, NHAN_LOAI[t.loai] || 'FILE'));
         var c = el('span', 'chu'); c.appendChild(el('b', '', t.ten));
-        c.appendChild(el('small', '', 'Bấm để xem'));
+        c.appendChild(el('small', '', t.loai === 'baigiang' ? 'Bài giảng trình chiếu · có tiếng đọc' : 'Bấm để xem'));
         b.appendChild(c);
         b.onclick = function () { moTaiLieu(t); };
         ds.appendChild(b);
@@ -262,7 +262,17 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   }
 
   // ---------- Trang xem ----------
+  // Bài giảng trình chiếu (.baigiang.json): lấy nội dung sau khi đăng nhập, mở trang bai-giang/ trong cùng tab
+  function moBaiGiang(t) {
+    thongBao('Đang mở bài giảng…');
+    goi({ viec: 'moFile', token: phien.token, id: t.id }).then(function (d) {
+      sessionStorage.setItem('gwe-bai-giang', JSON.stringify({ data: JSON.parse(d.noiDung), nguoi: { ten: phien.ten, email: phien.email } }));
+      location.href = 'bai-giang/index.html';
+    }).catch(xuLyLoi);
+  }
+
   function moTaiLieu(t) {
+    if (t.loai === 'baigiang') return moBaiGiang(t);
     hienMan('manXem');
     $('tenTaiLieu').textContent = t.ten;
     $('vungTrang').innerHTML = '';
@@ -486,7 +496,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   function mayChuThu(yc) {
     var GOI = [{ id: 'g1', ten: 'BỘ TEST KIỂM TRA GK1 – GLOBAL 11' }, { id: 'g2', ten: 'ĐỀ THI THỬ THPT 2027' }];
     var TM = {
-      g1: { ten: GOI[0].ten, thuMuc: [{ id: 't9', ten: 'TEST 9 – G11 – GK1 – CB' }], tep: [{ id: 'f1', ten: '[HS] ĐỀ 01 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf', ngay: 1 }] },
+      g1: { ten: GOI[0].ten, thuMuc: [{ id: 't9', ten: 'TEST 9 – G11 – GK1 – CB' }], tep: [{ id: 'bg1', ten: 'G11_TV_U6_Bai giang tu vung', loai: 'baigiang', ngay: 1 }, { id: 'f1', ten: '[HS] ĐỀ 01 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf', ngay: 1 }] },
       t9: { ten: 'TEST 9 – G11 – GK1 – CB', thuMuc: [], tep: [{ id: 'f2', ten: '[GV] ĐỀ 09 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'pdf', ngay: 1 }, { id: 'f3', ten: '[HS] ĐỀ 09 LỚP 11 KIỂM TRA GIỮA KÌ I', loai: 'word', ngay: 1 }] },
       g2: { ten: GOI[1].ten, thuMuc: [], tep: [] }
     };
@@ -507,6 +517,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
         for (var i = 0; i < u.length; i += B) s += String.fromCharCode.apply(null, u.subarray(i, i + B));
         return { ok: true, id: 'demo', ten: 'ĐỀ ÔN TẬP CUỐI HKI LỚP 12 (thử)', duLieu: btoa(s) };
       });
+    }
+    if (yc.viec === 'moFile' && yc.id === 'bg1') {
+      return fetch('demo/bai-giang-thu.baigiang.json').then(function (r) { return r.text(); }).then(function (x) { return { ok: true, loai: 'baigiang', ten: 'thử', noiDung: x }; });
     }
     if (yc.viec === 'moFile') {
       return fetch('demo/mau.pdf').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {

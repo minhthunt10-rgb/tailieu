@@ -33,8 +33,16 @@ var MIME_HO_TRO = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'word',
   'application/msword': 'word',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'ppt',
-  'application/vnd.ms-powerpoint': 'ppt'
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/json': 'baigiang'      // bài giảng trình chiếu: file tên đuôi .baigiang.json (dựng bằng build-web.js)
 };
+var DUOI_BAI_GIANG = /\.baigiang\.json$/i;
+function loaiTep(t) {
+  var loai = MIME_HO_TRO[t.getMimeType()];
+  if (!loai && DUOI_BAI_GIANG.test(t.getName())) loai = 'baigiang';   // Drive đôi khi nhận .json là text/plain
+  if (loai === 'baigiang' && !DUOI_BAI_GIANG.test(t.getName())) return null;
+  return loai || null;
+}
 
 // ===== CHẠY: lần đầu tạo thư mục + bảng tính; các lần sau chỉ cập nhật bảng tính =====
 function caiDatLanDau() {
@@ -88,6 +96,7 @@ function doPost(e) {
     if (yc.viec === 'danhSach') return traVe(danhSach(phien, yc.id));
     if (yc.viec === 'moFile') return traVe(moFile(phien, yc.id, yc.token));
     if (yc.viec === 'ghiXem') return traVe(ghiXem(phien, yc.id));
+    if (yc.viec === 'kiemPhien') return traVe({ ok: true, ten: phien.ten, email: phien.ma });
     throw new Error('Yêu cầu không hợp lệ.');
   } catch (err) {
     return traVe({ ok: false, loi: String(err && err.message || err) });
@@ -251,9 +260,9 @@ function danhSach(phien, id) {
   var b = tm.getFiles();
   while (b.hasNext()) {
     var t = b.next();
-    var loai = MIME_HO_TRO[t.getMimeType()];
+    var loai = loaiTep(t);
     if (!loai || t.getName().charAt(0) === '_') continue;
-    tep.push({ id: t.getId(), ten: t.getName().replace(/\.(pdf|docx?|pptx?)$/i, ''), loai: loai, ngay: t.getLastUpdated().getTime() });
+    tep.push({ id: t.getId(), ten: t.getName().replace(DUOI_BAI_GIANG, '').replace(/\.(pdf|docx?|pptx?)$/i, ''), loai: loai, ngay: t.getLastUpdated().getTime() });
   }
   thuMuc.sort(soSanhTen); tep.sort(soSanhTen);
   return { ok: true, ten: tm.getName(), thuMuc: thuMuc, tep: tep };
@@ -262,8 +271,13 @@ function danhSach(phien, id) {
 // ===== MỞ FILE: chuyển sang PDF, xáo trộn đầu/cuối rồi gửi đi =====
 function moFile(phien, id, token) {
   var tep = DriveApp.getFileById(id);
-  if (!MIME_HO_TRO[tep.getMimeType()]) throw new Error('Loại file này chưa xem được.');
+  var loai = loaiTep(tep);
+  if (!loai) throw new Error('Loại file này chưa xem được.');
   if (!thuocGoi(tep, phien)) throw new Error('Email của bạn không được xem tài liệu này.');
+  if (loai === 'baigiang') {
+    ghiNhatKy(phien, 'Mở bài giảng', tep.getName());
+    return { ok: true, loai: 'baigiang', ten: tep.getName().replace(DUOI_BAI_GIANG, ''), noiDung: tep.getBlob().getDataAsString('UTF-8') };
+  }
   var blob = layPdf(tep);
   var bytes = blob.getBytes();
   if (bytes.length > CAU_HINH.MB_TOI_DA * 1048576) throw new Error('File quá lớn để xem online. Hãy tách nhỏ file.');
@@ -306,7 +320,7 @@ function timTrongBangMa(ma) {
     var id = (/\/d\/([\w-]{20,})/.exec(dong[i][2]) || /[?&]id=([\w-]{20,})/.exec(dong[i][2]) || [])[1];
     if (!id) throw new Error('Tài liệu mã ' + ma + ' chưa có link đúng. Em nhắn Ms qua Zalo nhé.');
     var tep = DriveApp.getFileById(id);
-    if (tep.isTrashed() || !MIME_HO_TRO[tep.getMimeType()]) throw new Error('Tài liệu mã ' + ma + ' chưa xem được. Em nhắn Ms qua Zalo nhé.');
+    if (tep.isTrashed() || !MIME_HO_TRO[tep.getMimeType()] || loaiTep(tep) === 'baigiang') throw new Error('Tài liệu mã ' + ma + ' chưa xem được. Em nhắn Ms qua Zalo nhé.');
     return { tep: tep, tenBang: String(dong[i][1] || '').trim() };
   }
   return null;
@@ -324,7 +338,7 @@ function moTheoMa(maNhap) {
     var it = DriveApp.searchFiles('title contains "' + ma + '" and trashed = false');
     while (it.hasNext()) {
       var f = it.next();
-      if (MIME_HO_TRO[f.getMimeType()] && tenCoMa(f.getName(), ma) && namTrongKho(f, idGoc)) { tep = f; break; }
+      if (MIME_HO_TRO[f.getMimeType()] && loaiTep(f) !== 'baigiang' && tenCoMa(f.getName(), ma) && namTrongKho(f, idGoc)) { tep = f; break; }
     }
   }
   if (!tep) {

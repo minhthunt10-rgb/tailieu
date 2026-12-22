@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><link rel="icon" href="/favicon.ico?v=2"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bài giảng trình chiếu · Ms. Minh Thư</title>
+<style>
+/* Bài giảng trình chiếu: bấm chuột / Space / → để hiện từng bước, ← để lùi. Dữ liệu ở data.js (window.BG). */
+:root{--g:#5a923f;--gd:#3f7d2b;--o:#e8742f;--gt:#eef5e9;--ot:#fde5d3;--ink:#2b2b2b;--mute:#6b6b6b;--red:#c0392b;--line:#d9d9d9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1f2a1a;overflow:hidden;font-family:Arial,"Segoe UI",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+#wrap{position:fixed;inset:0 0 52px 0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:720px;position:relative;background:#fff;overflow:hidden;transform-origin:center center;flex:none;box-shadow:0 10px 40px rgba(0,0,0,.4);border-radius:6px}
+.sl{position:absolute;inset:0;animation:slin .45s ease both}
+@keyframes slin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.sl.back{animation-name:slback}
+@keyframes slback{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+.abs{position:absolute}
+.wm{position:absolute;left:400px;top:120px;width:480px;height:480px;opacity:.1;z-index:50;pointer-events:none}
+.logo{position:absolute;right:22px;top:16px;width:72px;height:72px}
+.foot{position:absolute;bottom:14px;left:48px;right:48px;display:flex;justify-content:space-between;font:italic bold 15px Arial;z-index:2}
+.foot .l{color:var(--g)}.foot .r{color:var(--o)}.foot .who{font:13px Arial;color:#9a9a9a;opacity:.7;align-self:flex-end}
+.dark .foot .l{color:#e9f3e2}.dark .foot .r{color:#fde5d3}
+.chip{position:absolute;left:48px;top:34px;background:var(--o);color:#fff;font:bold 17px Arial;padding:9px 22px;border-radius:30px;letter-spacing:.3px}
+.num{position:absolute;right:120px;top:40px;color:var(--mute);font:bold 20px Arial}
+/* hiện từng bước */
+.rv{opacity:0;visibility:hidden}
+.rv.on{visibility:visible;animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.rv.fade.on{animation:fadein .45s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* bìa */
+.cover{background:var(--gt)}
+.cover .k{left:76px;top:150px;color:var(--o);font:bold 26px Arial}
+.cover h1{position:absolute;left:76px;top:190px;width:720px;margin:0;color:var(--g);font:bold 64px/1.1 Arial}
+.cover .s{left:76px;top:400px;font:26px Arial;color:var(--ink)}
+.cover .h{left:76px;top:520px;font:italic 19px Arial;color:var(--mute)}
+.cover .big{right:60px;top:120px;width:400px;height:400px}
+/* hướng dẫn */
+h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:var(--g)}
+.steps .st{position:absolute;left:58px;display:flex;gap:26px;align-items:flex-start}
+.steps .st i{flex:none;width:72px;height:72px;border-radius:50%;color:#fff;font:bold 30px/72px Arial;text-align:center;font-style:normal}
+.steps .st b{display:block;font:bold 27px Arial;color:var(--ink);margin-top:4px}
+.steps .st span{display:block;font:20px Arial;color:var(--mute);margin-top:6px}
+/* thẻ từ */
+.vt{position:absolute;left:48px;top:92px;font:bold 34px Arial;color:var(--g)}
+.vc{position:absolute;width:376px;height:236px;background:var(--gt);border:1.5px solid var(--g);border-radius:16px}
+.vc img.p{position:absolute;left:14px;top:12px;width:76px;height:76px}
+.vc .w{position:absolute;left:100px;top:18px;right:12px;font:bold 28px Arial;color:var(--ink);line-height:1.1}
+.vc .w small{font:17px Arial;color:var(--mute)}
+.vc .ipa{position:absolute;left:100px;top:58px;font:19px Arial;color:var(--g)}
+.vc .m{position:absolute;left:14px;right:14px;top:120px;height:96px;background:var(--ot);border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:bold 23px/1.2 Arial;color:var(--o);padding:6px}
+.spk{position:absolute;width:44px;height:44px;border-radius:50%;border:0;background:var(--o);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:60;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.spk svg{width:24px;height:24px}
+.spk:active{transform:scale(.92)}
+.vc .spk{right:12px;top:62px;width:40px;height:40px}
+/* trang chuyển bài */
+.div{background:linear-gradient(135deg,#5a9a3c,#3f7d2b 55%,#2c6020)}
+.div h1{position:absolute;left:76px;bottom:410px;width:1100px;margin:0;color:#fff;font:bold 58px/1.12 Arial}
+.div p{position:absolute;left:76px;top:340px;width:1000px;margin:0;color:#fff;font:26px/1.4 Arial}
+.div .big{right:70px;bottom:70px;width:190px;height:190px}
+/* câu hỏi */
+.stem{position:absolute;left:48px;top:96px;width:1184px;height:150px;background:var(--gt);border-radius:16px}
+.stem .tx{position:absolute;left:22px;top:0;bottom:0;right:210px;display:flex;align-items:center;font:28px/1.35 Arial;color:var(--ink)}
+.stem .spk{right:150px;top:53px}
+.stem img.p{position:absolute;right:14px;top:10px;width:130px;height:130px}
+.kw{color:var(--o);font-weight:bold}.ul{color:var(--o);font-weight:bold;text-decoration:underline;text-decoration-thickness:2px}
+.ask{position:absolute;left:48px;top:254px;font:italic 19px Arial;color:var(--mute)}
+.op{position:absolute;width:584px;height:78px;background:#fff;border:1.5px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:18px;padding:0 16px;font:26px Arial;color:var(--ink)}
+.op i{flex:none;width:54px;height:54px;border-radius:50%;background:var(--g);color:#fff;font:bold 24px/54px Arial;text-align:center;font-style:normal}
+.ans{position:absolute;width:596px;height:90px;border:5px solid var(--g);border-radius:17px}
+.ans em{position:absolute;right:14px;top:17px;background:var(--g);color:#fff;font:bold 20px Arial;font-style:normal;padding:10px 18px;border-radius:24px}
+.ex{position:absolute;left:48px;width:1184px;bottom:52px;background:var(--ot);border:1.5px solid var(--o);border-radius:16px;padding:14px 20px;font:21px/1.4 Arial;color:var(--ink)}
+.ex b.o{color:var(--o)}.ex b.g{color:var(--g)}.ex .d{font-style:italic;margin-top:6px}
+.fix{position:absolute;top:330px;height:100px;width:400px;border-radius:18px;display:flex;align-items:center;justify-content:center;font:bold 34px Arial;color:#fff}
+.fix.w{left:170px;background:var(--red)}.fix.w s{text-decoration-thickness:3px}
+.fix.f{left:710px;background:var(--g)}
+.arrow{position:absolute;left:615px;top:348px;font:bold 46px Arial;color:var(--mute)}
+/* ô chữ */
+.mq{position:absolute;left:48px;height:60px;width:1184px}
+.mq .d{position:absolute;left:0;top:0;width:820px;height:60px;display:flex;align-items:center;font:19px Arial;color:var(--ink)}
+.mq .bx{position:absolute;left:850px;top:6px;width:260px;height:48px;border:1.5px dashed var(--line);border-radius:10px}
+.mq .a{position:absolute;left:850px;top:6px;width:260px;height:48px;border-radius:10px;background:var(--ot);display:flex;align-items:center;justify-content:center;font:bold 22px Arial;color:var(--ink)}
+.mq .a b{color:var(--o)}
+.mq img{position:absolute;left:1124px;top:2px;width:56px;height:56px}
+.secret{position:absolute;left:360px;top:618px;width:560px;height:62px;border-radius:31px;background:var(--g);color:#fff;font:bold 32px/62px Arial;text-align:center;letter-spacing:3px}
+/* kết */
+.end{background:var(--gt)}
+.end h1{position:absolute;left:76px;top:150px;margin:0;font:bold 64px Arial;color:var(--g)}
+.end .hw{position:absolute;left:76px;top:270px;width:720px;font:24px/1.5 Arial;color:var(--ink);white-space:pre-line}
+.end .q{position:absolute;left:76px;top:560px;font:italic 20px Arial;color:var(--o)}
+.end .big{right:70px;top:140px;width:400px;height:400px}
+/* thanh điều khiển */
+#bar{position:fixed;left:0;right:0;bottom:0;height:52px;background:#16200f;display:flex;align-items:center;justify-content:center;gap:10px;color:#e9f3e2;font:15px Arial}
+#bar button{height:38px;min-width:44px;border:0;border-radius:10px;background:#2c3d22;color:#fff;font:bold 16px Arial;cursor:pointer;padding:0 12px}
+#bar button:hover{background:#3f5a30}
+#bar .pg{min-width:110px;text-align:center}
+#bar .nx{background:var(--o)}
+#notes{position:fixed;left:12px;right:12px;bottom:60px;max-height:34vh;overflow:auto;background:#fffdf8;color:#222;border-radius:12px;padding:12px 16px;font:16px/1.45 Arial;white-space:pre-line;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:100}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:200;overflow:hidden}
+.confetti i{position:absolute;top:-40px;font-size:30px;font-style:normal;animation:fall 2.6s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style></head>
+<body oncontextmenu="return false">
+<div id="wrap"><div id="stage"></div></div>
+<div id="notes" hidden></div>
+<div id="bar">
+  <button id="bBack" title="Về Kho tài liệu" hidden>← Kho</button>
+  <button id="bPrev" title="Lùi (←)">◀</button>
+  <span class="pg" id="pg"></span>
+  <button id="bNext" class="nx" title="Tiếp (Space / →)">Tiếp ▶</button>
+  <button id="bSnd" title="Bật/tắt tiếng hiệu ứng">🔔</button>
+  <button id="bNotes" title="Ghi chú cho người chiếu (N)">📝</button>
+  <button id="bFull" title="Toàn màn hình (F)">⛶</button>
+</div>
+
+<script>
+(function(){
+var $ = function(id){ return document.getElementById(id); };
+/* Bản có đăng nhập (tailieu.msminhthu.com): dữ liệu do trang Kho tài liệu lấy về sau khi đăng nhập, để trong sessionStorage */
+var NGUOI = null, D = window.BG;
+if(!D){ try{ var x = JSON.parse(sessionStorage.getItem('gwe-bai-giang')); D = x.data; NGUOI = x.nguoi; }catch(e){} }
+if(!D){ location.replace('../index.html'); return; }
+document.title = D.title;
+var IMG = function(e){ return 'img/' + Array.from(e).map(function(c){ return c.codePointAt(0).toString(16); }).filter(function(h){ return h !== 'fe0f'; }).join('-') + '.png'; };
+var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+var fmt = function(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g, '<span class="kw">$1</span>').replace(/__([^_]+)__/g, '<span class="ul">$1</span>'); };
+var plain = function(s){ return s.replace(/\*\*|__/g, ''); };
+var SPK = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+var spkBtn = function(text, style){ return '<button class="spk" data-say="' + esc(text) + '"' + (style ? ' style="' + style + '"' : '') + ' title="Nghe đọc">' + SPK + '</button>'; };
+var FOOT = '<div class="foot"><span class="l">Grow with English</span>' + (NGUOI ? '<span class="who">' + esc((NGUOI.ten ? NGUOI.ten + ' · ' : '') + NGUOI.email) + '</span>' : '') + '<span class="r">Tiếng Anh Ms. Minh Thư (0966.101.957)</span></div>';
+var WM = '<img class="wm" src="logo.png" alt="">';
+
+/* ---------- tiếng ---------- */
+var VOICE = null, CAN = 'speechSynthesis' in window;
+function pick(){ if(!CAN) return; var vs = speechSynthesis.getVoices();
+  VOICE = vs.filter(function(v){ return /en-GB/i.test(v.lang) && /Google|Natural|Online/i.test(v.name); })[0]
+       || vs.filter(function(v){ return /en-GB/i.test(v.lang); })[0] || vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null; }
+if(CAN){ pick(); speechSynthesis.onvoiceschanged = pick; }
+function say(t, rate){ if(!CAN || !t) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t);
+  u.lang = VOICE ? VOICE.lang : 'en-GB'; if(VOICE) u.voice = VOICE; u.rate = rate || 0.85; speechSynthesis.speak(u); }
+var SFX = true; try{ SFX = localStorage.getItem('gwe-bg-sfx') !== '0'; }catch(e){}
+var NOTES = { ok:[[784,0,.16,.5],[1175,.1,.32,.5]], pop:[[660,0,.12,.35]], win:[[523,0,.3,.4],[659,.12,.3,.4],[784,.24,.3,.4],[1047,.36,.35,.4],[1319,.5,.6,.35]], sw:[[440,0,.08,.18],[660,.05,.1,.18]] };
+var URLS = {};
+function wav(k){ if(URLS[k]) return URLS[k]; var n = NOTES[k], sr = 22050, len = 0; n.forEach(function(x){ len = Math.max(len, x[1] + x[2] + .05); });
+  var N = Math.ceil(len * sr), b = new Float32Array(N);
+  n.forEach(function(x){ var st = Math.floor(x[1] * sr), d = Math.floor(x[2] * sr), ph = 0;
+    for(var i = 0; i < d && st + i < N; i++){ var t = i / d; ph += 2 * Math.PI * x[0] / sr; b[st + i] += Math.sin(ph) * Math.min(1, i / (sr * .01)) * Math.pow(1 - t, 2) * x[3]; } });
+  var ab = new ArrayBuffer(44 + N * 2), v = new DataView(ab), s = function(o, t){ for(var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0,'RIFF'); v.setUint32(4, 36 + N * 2, true); s(8,'WAVE'); s(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); s(36,'data'); v.setUint32(40,N*2,true);
+  for(var i = 0; i < N; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, b[i])) * 32767, true);
+  return URLS[k] = URL.createObjectURL(new Blob([ab], {type:'audio/wav'})); }
+function sfx(k){ if(!SFX) return; try{ var a = new Audio(wav(k)); var p = a.play(); if(p && p.catch) p.catch(function(){}); }catch(e){} }
+function confetti(){ var box = document.createElement('div'), em = ['🎉','⭐','🌟','🎊','✨','💚','🧡']; box.className = 'confetti';
+  for(var i = 0; i < 30; i++){ var c = document.createElement('i'); c.textContent = em[i % em.length]; c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .6 + 's'; box.appendChild(c); }
+  document.body.appendChild(box); setTimeout(function(){ box.remove(); }, 3300); }
+
+/* ---------- dựng danh sách slide: mỗi slide {cls, html, steps:[{sel, say, snd}], notes} ---------- */
+var S = [];
+S.push({ cls:'cover', notes:'Slide bìa. Bấm Tiếp (hoặc phím →, Space) để bắt đầu.',
+  html:'<div class="abs k">' + esc(D.grade) + '</div><h1>' + esc(D.unitTitle) + '</h1><div class="abs s">' + esc(D.subtitle) + '</div>'
+    + '<div class="abs h">Bấm chuột / phím → để hiện đáp án và giải thích từng câu · bấm 🔊 để nghe đọc</div><img class="abs big" src="logo.png" alt="">', steps:[] });
+var G = [['1','Chiếu câu hỏi','Học sinh đọc câu, tự chọn đáp án vào vở hoặc giơ bảng A/B/C/D.'],['2','Bấm lần 1','Hiện đáp án đúng + hình minh hoạ, có tiếng “ting” và đọc từ.'],
+  ['3','Bấm lần 2','Hiện ô Giải thích + Dịch câu để trợ giảng giảng lại.'],['4','Nút 🔊 và 📝','🔊 đọc từ / câu tiếng Anh. 📝 (phím N) mở ghi chú có đáp án cho người chiếu.']];
+S.push({ notes:'Slide hướng dẫn cho trợ giảng, có thể bấm qua khi chiếu cho học sinh.', steps:[],
+  html:'<h2 class="t">Cách dùng bài giảng</h2><div class="steps">' + G.map(function(s, i){ return '<div class="st" style="top:' + (130 + i * 130) + 'px"><i style="background:' + (i % 2 ? 'var(--o)' : 'var(--g)') + '">' + s[0] + '</i><div><b>' + s[1] + '</b><span>' + s[2] + '</span></div></div>'; }).join('') + '</div>' });
+D.vocabSets.forEach(function(set, k){
+  var h = '<div class="chip">KHỞI ĐỘNG · TỪ VỰNG ' + (k + 1) + '</div><div class="vt">' + esc(set.title) + '</div>', st = [];
+  set.words.forEach(function(w, i){ var x = 48 + (i % 3) * 400, y = 160 + Math.floor(i / 3) * 256;
+    h += '<div class="vc" style="left:' + x + 'px;top:' + y + 'px"><img class="p" src="' + IMG(w.emoji) + '" alt=""><div class="w">' + esc(w.word) + ' <small>(' + esc(w.pos) + ')</small></div>'
+      + '<div class="ipa">' + esc(w.ipa) + '</div>' + spkBtn(w.word) + '<div class="m rv" id="m' + i + '">' + esc(w.mean) + '</div></div>';
+    st.push({ sel:['#m' + i], say:w.word, snd:'pop' }); });
+  S.push({ html:h, steps:st, notes:'Gọi học sinh đọc to từ + phiên âm (bấm 🔊 để nghe mẫu), đoán nghĩa, rồi bấm để hiện nghĩa từng thẻ.' });
+});
+function exBox(q){ return '<div class="ex rv fade" id="ex"><b class="o">Giải thích: </b>' + fmt(q.why) + (q.dich ? '<div class="d"><b class="g">Dịch: </b>' + esc(q.dich) + '</div>' : '') + '</div>'; }
+D.sections.forEach(function(sec){
+  S.push({ cls:'div dark', steps:[], notes:'Chuyển sang ' + sec.name + '. Đọc yêu cầu cho học sinh.', html:'<h1>' + esc(sec.name) + '</h1><p>' + esc(sec.task) + '</p><img class="abs big" src="logo.png" alt="">' });
+  sec.items.forEach(function(q, n){
+    var top = '<div class="chip">' + esc(sec.chip) + '</div><div class="num">Câu ' + (n + 1) + '/' + sec.items.length + '</div>';
+    var sentence = plain(q.stem);
+    if(sec.type === 'error'){
+      S.push({ notes:'Từ sai: ' + q.wrong + ' → sửa: ' + q.fix + '\n' + q.why + '\nDịch: ' + q.dich,
+        html: top + '<div class="stem" style="height:170px"><div class="tx">' + esc(q.stem) + '</div>' + spkBtn(sentence, 'top:63px') + '<img class="p rv" id="pic" src="' + IMG(q.img) + '" alt="" style="top:20px"></div>'
+          + '<div class="ask" style="top:278px">Tìm MỘT từ dùng sai trong câu và sửa lại.</div>'
+          + '<div class="fix w rv" id="fw">Sai:&nbsp;<s>' + esc(q.wrong) + '</s></div><div class="arrow">→</div><div class="fix f rv" id="ff">Sửa:&nbsp;' + esc(q.fix) + '</div>' + exBox(q),
+        steps:[{ sel:['#fw','#ff','#pic'], say:q.fix, snd:'ok' }, { sel:['#ex'], snd:'sw' }] });
+    } else {
+      var L = ['A','B','C','D'], h = top + '<div class="stem"><div class="tx"><div>' + fmt(q.stem) + '</div></div>' + spkBtn(sentence) + '<img class="p rv" id="pic" src="' + IMG(q.img) + '" alt=""></div>'
+        + (q.ask ? '<div class="ask">' + esc(q.ask) + '</div>' : '');
+      var ai = L.indexOf(q.answer);
+      q.opts.forEach(function(o, i){ var x = 48 + (i % 2) * 600, y = 290 + Math.floor(i / 2) * 92;
+        h += '<div class="op" style="left:' + x + 'px;top:' + y + 'px"><i>' + L[i] + '</i>' + esc(o) + '</div>';
+        if(i === ai) h += '<div class="ans rv" id="an" style="left:' + (x - 6) + 'px;top:' + (y - 6) + 'px"><em>✓ Đúng</em></div>'; });
+      var key = (q.stem.match(/\*\*([^*]+)\*\*|__([^_]+)__/) || []);
+      var word = /^[a-z ,'-]+$/i.test(q.opts[ai]) ? q.opts[ai] : (key[1] || key[2] || '');
+      S.push({ html: h + exBox(q), notes:'Đáp án: ' + q.answer + '. ' + q.opts[ai] + '\n' + plain(q.why) + (q.dich ? '\nDịch: ' + q.dich : ''),
+        steps:[{ sel:['#an','#pic'], say:word, snd:'ok' }, { sel:['#ex'], snd:'sw' }] });
+    }
+  });
+});
+(function(){ var M = D.mystery, h = '<div class="chip">BÀI 8 · Ô CHỮ MẬT MÃ</div><div class="vt" style="top:90px;font-size:24px">Đọc định nghĩa → viết từ. Ghép chữ cái đầu → TỪ BÍ ẨN</div>', st = [];
+  M.items.forEach(function(it, i){ var y = 140 + i * 58;
+    h += '<div class="mq" style="top:' + y + 'px"><div class="d">' + (i + 1) + '. ' + esc(it.def) + '</div><div class="bx"></div><div class="a rv" id="a' + i + '"><b>' + esc(it.ans[0].toUpperCase()) + '</b>' + esc(it.ans.slice(1)) + '</div><img class="rv" id="p' + i + '" src="' + IMG(it.img) + '" alt=""></div>';
+    st.push({ sel:['#a' + i, '#p' + i], say:it.ans, snd:'pop' }); });
+  h += '<div class="secret rv" id="sec">' + esc(M.secret) + ' = ' + esc(M.secretVi) + '</div>';
+  st.push({ sel:['#sec'], say:M.secret.toLowerCase(), snd:'win', fx:'confetti' });
+  S.push({ html:h, steps:st, notes:'Mỗi lần bấm hiện 1 đáp án; lần cuối hiện TỪ BÍ ẨN.\n' + M.items.map(function(x){ return x.ans; }).join(', ') + ' → ' + M.secret + '\n' + M.note }); })();
+S.push({ cls:'end', steps:[], notes:'Kết thúc. Giao bài về nhà.', html:'<h1>Well done! 🎉</h1><div class="hw">' + esc(D.homework) + '</div><div class="q">“Education is our passport to the future.” – Malcolm X</div><img class="abs big" src="logo.png" alt="">' });
+
+/* ---------- trình chiếu ---------- */
+var cur = 0, step = 0, stage = $('stage');
+function render(dir){
+  var s = S[cur];
+  stage.innerHTML = '<div class="sl ' + (dir < 0 ? 'back ' : '') + (s.cls || '') + '">' + s.html + (s.cls === 'cover' || s.cls === 'end' ? '' : '<img class="logo" src="logo.png" alt="">') + FOOT + WM + '</div>';
+  for(var i = 0; i < step; i++) s.steps[i].sel.forEach(function(q){ var e = stage.querySelector(q); if(e){ e.classList.add('on'); e.style.animation = 'none'; } });
+  $('pg').textContent = (cur + 1) + ' / ' + S.length;
+  $('notes').textContent = 'Slide ' + (cur + 1) + ' – ghi chú:\n' + (s.notes || '');
+  try{ history.replaceState(null, '', '#' + (cur + 1)); }catch(e){}
+}
+function next(){
+  var s = S[cur];
+  if(step < s.steps.length){ var t = s.steps[step++];
+    t.sel.forEach(function(q){ var e = stage.querySelector(q); if(e) e.classList.add('on'); });
+    if(t.snd) sfx(t.snd); if(t.say) setTimeout(function(){ say(t.say); }, t.snd === 'ok' ? 380 : 150); if(t.fx === 'confetti') confetti();
+  } else if(cur < S.length - 1){ cur++; step = 0; render(1); }
+}
+function prev(){
+  if(step > 0){ step--; render(0); } else if(cur > 0){ cur--; step = S[cur].steps.length; render(-1); }
+}
+function fit(){ var W = innerWidth, H = innerHeight - 52, k = Math.min(W / 1280, H / 720) * 0.98; stage.style.transform = 'scale(' + k + ')'; }
+addEventListener('resize', fit); fit();
+stage.addEventListener('click', function(e){ var b = e.target.closest('.spk'); if(b){ say(b.getAttribute('data-say'), 0.8); return; } next(); });
+$('bNext').onclick = next;
+if(NGUOI){ $('bBack').hidden = false; $('bBack').onclick = function(){ location.href = '../index.html'; }; } $('bPrev').onclick = prev;
+$('bNotes').onclick = function(){ $('notes').hidden = !$('notes').hidden; };
+$('bFull').onclick = function(){ var d = document.documentElement; if(!document.fullscreenElement){ (d.requestFullscreen || d.webkitRequestFullscreen || function(){}).call(d); } else document.exitFullscreen(); };
+function sndLabel(){ $('bSnd').textContent = SFX ? '🔔' : '🔕'; }
+$('bSnd').onclick = function(){ SFX = !SFX; try{ localStorage.setItem('gwe-bg-sfx', SFX ? '1' : '0'); }catch(e){} sndLabel(); };
+sndLabel();
+addEventListener('keydown', function(e){
+  var k = e.key;
+  if(k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter'){ e.preventDefault(); next(); }
+  else if(k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace'){ e.preventDefault(); prev(); }
+  else if(k === 'n' || k === 'N'){ $('bNotes').click(); }
+  else if(k === 'f' || k === 'F'){ $('bFull').click(); }
+  else if(k === 'Home'){ cur = 0; step = 0; render(-1); }
+  else if((e.ctrlKey || e.metaKey) && /^[spu]$/i.test(k)){ e.preventDefault(); }
+});
+var h = parseInt(location.hash.slice(1), 10); if(h >= 1 && h <= S.length) cur = h - 1;
+render(1);
+})();
+</script>
+</body></html>
