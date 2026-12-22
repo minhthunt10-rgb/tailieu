@@ -145,7 +145,12 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
 #bar{position:fixed;left:0;right:0;bottom:0;height:52px;background:#16200f;display:flex;align-items:center;justify-content:center;gap:10px;color:#e9f3e2;font:15px Arial}
 #bar button{height:38px;min-width:44px;border:0;border-radius:10px;background:#2c3d22;color:#fff;font:bold 16px Arial;cursor:pointer;padding:0 12px}
 #bar button:hover{background:#3f5a30}
-#bar .pg{min-width:110px;text-align:center}
+#bar .pg{min-width:110px;text-align:center;cursor:pointer;border-radius:8px;padding:6px 10px;border:1px dashed rgba(255,255,255,.35)}#bar .pg:hover{background:rgba(255,255,255,.12)}
+#jump{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);width:min(560px,92vw);max-height:62vh;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45);z-index:200;display:flex;flex-direction:column;overflow:hidden;font-family:Arial}
+#jump[hidden]{display:none}#jump .hd{font-size:16px;display:flex;gap:8px;align-items:center;padding:10px 12px;background:#5A923F;color:#fff;font-weight:bold}
+#jump input{width:80px;padding:6px 8px;border-radius:8px;border:0;font:bold 16px Arial}#jump .x{margin-left:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
+#jump ul{list-style:none;margin:0;padding:6px;overflow:auto}#jump li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:15px;color:#333;display:flex;gap:10px}
+#jump li:hover{background:#eef6e9}#jump li.cur{background:#fde3cf;font-weight:bold}#jump li b{color:#E8742F;min-width:28px;text-align:right}
 #bar .nx{background:var(--o)}
 #notes{position:fixed;left:12px;right:12px;bottom:60px;max-height:34vh;overflow:auto;background:#fffdf8;color:#222;border-radius:12px;padding:12px 16px;font:16px/1.45 Arial;white-space:pre-line;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:100}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:200;overflow:hidden}
@@ -155,10 +160,11 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
 <body oncontextmenu="return false">
 <div id="wrap"><div id="stage"></div></div>
 <div id="notes" hidden></div>
+<div id="jump" hidden><div class="hd">Tới slide <input id="jumpN" type="number" min="1"> <span style="font-weight:normal;font-size:13px">gõ số rồi Enter, hoặc chọn bên dưới</span><button class="x" id="jumpX">✕</button></div><ul id="jumpL"></ul></div>
 <div id="bar">
   <button id="bBack" title="Về Kho tài liệu" hidden>← Kho</button>
   <button id="bPrev" title="Lùi (←)">◀</button>
-  <span class="pg" id="pg"></span>
+  <span class="pg" id="pg" title="Bấm để chọn slide muốn tới"></span>
   <button id="bNext" class="nx" title="Tiếp (Space / →)">Tiếp ▶</button>
   <button id="bSnd" title="Bật/tắt tiếng hiệu ứng">🔔</button>
   <button id="bNotes" title="Ghi chú cho người chiếu (N)">📝</button>
@@ -402,6 +408,24 @@ addEventListener('keydown', function(e){
   else if((e.ctrlKey || e.metaKey) && /^[spu]$/i.test(k)){ e.preventDefault(); }
 });
 var h = parseInt(location.hash.slice(1), 10); if(h >= 1 && h <= S.length) cur = h - 1;
+/* ---------- bấm số trang → mục lục, chọn slide để tới (giống bài ngữ pháp) ---------- */
+function slideName(s, i){ if(s.cls === "cover") return "Bìa – " + D.unitTitle; if(s.cls === "end") return "Kết thúc – bài về nhà";
+  var d = document.createElement("div"); d.innerHTML = s.html || "";
+  if(/\bdiv\b/.test(s.cls || "")){ var h = d.querySelector("h1"); return "▸ " + (h ? h.textContent.trim() : "Phần mới"); }
+  var c = d.querySelector(".chip"), n = d.querySelector(".num"), t = d.querySelector("h2.t"), parts = [];
+  if(t) parts.push(t.textContent.trim()); if(c) parts.push(c.textContent.trim()); if(n) parts.push(n.textContent.trim());
+  return parts.join(" – ").slice(0, 110) || ("Slide " + (i + 1)); }
+var JL = null;
+function goSlide(n){ if(n >= 1 && n <= S.length){ cur = n - 1; step = 0; render(1); } closeJump(); }
+function closeJump(){ $("jump").hidden = true; }
+function openJump(){ if(!JL){ JL = S.map(slideName); $("jumpL").innerHTML = JL.map(function(t, i){ return "<li data-n=\"" + (i + 1) + "\"" + (t.charAt(0) === "▸" ? " style=\"color:#5A923F;font-weight:bold\"" : "") + "><b>" + (i + 1) + "</b><span>" + esc(t) + "</span></li>"; }).join(""); }
+  [].forEach.call($("jumpL").children, function(li, i){ li.className = i === cur ? "cur" : ""; });
+  $("jump").hidden = false; var c = $("jumpL").children[cur]; if(c) c.scrollIntoView({ block: "center" }); $("jumpN").value = ""; $("jumpN").focus(); }
+$("pg").addEventListener("click", function(e){ e.stopPropagation(); $("jump").hidden ? openJump() : closeJump(); });
+$("jump").addEventListener("click", function(e){ e.stopPropagation(); var li = e.target.closest("li"); if(li) goSlide(+li.dataset.n); });
+$("jump").addEventListener("keydown", function(e){ e.stopPropagation(); if(e.key === "Enter") goSlide(parseInt($("jumpN").value, 10)); if(e.key === "Escape") closeJump(); });
+$("jumpX").addEventListener("click", function(e){ e.stopPropagation(); closeJump(); });
+addEventListener("hashchange", function(){ var n = parseInt(location.hash.slice(1), 10); if(n >= 1 && n <= S.length && n - 1 !== cur){ cur = n - 1; step = 0; render(1); } });
 render(1);
 })();
 </script>
