@@ -18,7 +18,7 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
 @keyframes slback{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
 .abs{position:absolute}
 .wm{position:absolute;left:400px;top:120px;width:480px;height:480px;opacity:.1;z-index:50;pointer-events:none}
-.logo{position:absolute;right:22px;top:16px;width:72px;height:72px}
+.logo{position:absolute;right:16px;top:8px;width:120px;height:120px}
 .foot{position:absolute;bottom:14px;left:48px;right:48px;display:flex;justify-content:space-between;font:italic bold 15px Arial;z-index:2}
 .foot .l{color:var(--g)}.foot .r{color:var(--o)}.foot .who{font:13px Arial;color:#9a9a9a;opacity:.7;align-self:flex-end}
 .dark .foot .l{color:#e9f3e2}.dark .foot .r{color:#fde5d3}
@@ -123,7 +123,6 @@ var $ = function(id){ return document.getElementById(id); };
 var NGUOI = null, D = window.BG;
 if(!D){ try{ var x = JSON.parse(sessionStorage.getItem('gwe-bai-giang')); D = x.data; NGUOI = x.nguoi; }catch(e){} }
 if(!D){ location.replace('../index.html'); return; }
-if(D.slides){ location.replace('np.html'); return; } /* bài giảng ngữ pháp (dựng bằng build-web-np.js) chạy ở np.html */
 document.title = D.title;
 var IMG = function(e){ return 'img/' + Array.from(e).map(function(c){ return c.codePointAt(0).toString(16); }).filter(function(h){ return h !== 'fe0f'; }).join('-') + '.png'; };
 var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -163,7 +162,7 @@ function confetti(){ var box = document.createElement('div'), em = ['🎉','⭐'
 var S = [];
 S.push({ cls:'cover', notes:'Slide bìa. Bấm Tiếp (hoặc phím →, Space) để bắt đầu.',
   html:'<div class="abs k">' + esc(D.grade) + '</div><h1>' + esc(D.unitTitle) + '</h1><div class="abs s">' + esc(D.subtitle) + '</div>'
-    + '<div class="abs h">Bấm chuột / phím → để hiện đáp án và giải thích từng câu · bấm 🔊 để nghe đọc</div><img class="abs big" src="logo.png" alt="">', steps:[] });
+    + '<div class="abs h">Bấm nửa PHẢI slide (→) để hiện đáp án, giải thích · nửa TRÁI (←) để lùi · 🔊 nghe đọc</div><img class="abs big" src="logo.png" alt="">', steps:[] });
 var G = [['1','Chiếu câu hỏi','Học sinh đọc câu, tự chọn đáp án vào vở hoặc giơ bảng A/B/C/D.'],['2','Bấm lần 1','Hiện đáp án đúng + hình minh hoạ, có tiếng “ting” và đọc từ.'],
   ['3','Bấm lần 2','Hiện ô Giải thích + Dịch câu để trợ giảng giảng lại.'],['4','Nút 🔊 và 📝','🔊 đọc từ / câu tiếng Anh. 📝 (phím N) mở ghi chú có đáp án cho người chiếu.']];
 S.push({ notes:'Slide hướng dẫn cho trợ giảng, có thể bấm qua khi chiếu cho học sinh.', steps:[],
@@ -233,7 +232,10 @@ function prev(){
 }
 function fit(){ var W = innerWidth, H = innerHeight - 52, k = Math.min(W / 1280, H / 720) * 0.98; stage.style.transform = 'scale(' + k + ')'; }
 addEventListener('resize', fit); fit();
-stage.addEventListener('click', function(e){ var b = e.target.closest('.spk'); if(b){ say(b.getAttribute('data-say'), 0.8); return; } next(); });
+/* Bấm nửa TRÁI slide = lùi lại · nửa PHẢI = tiếp */
+function benTrai(e){ var r = stage.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; }
+stage.addEventListener('click', function(e){ var b = e.target.closest('.spk'); if(b){ say(b.getAttribute('data-say'), 0.8); return; } if(benTrai(e)) prev(); else next(); });
+stage.addEventListener('mousemove', function(e){ stage.style.cursor = e.target.closest('.spk') ? 'pointer' : (benTrai(e) ? 'w-resize' : 'e-resize'); });
 $('bNext').onclick = next;
 if(NGUOI){ $('bBack').hidden = false; $('bBack').onclick = function(){ location.href = '../index.html'; }; } $('bPrev').onclick = prev;
 $('bNotes').onclick = function(){ $('notes').hidden = !$('notes').hidden; };
