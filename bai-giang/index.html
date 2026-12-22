@@ -168,6 +168,7 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
   <span class="pg" id="pg" title="Bấm để chọn slide muốn tới"></span>
   <button id="bNext" class="nx" title="Tiếp (Space / →)">Tiếp ▶</button>
   <button id="bSnd" title="Bật/tắt tiếng hiệu ứng">🔔</button>
+  <button id="bVoice" title="Bật/tắt giọng đọc từ khi hiện đáp án (nút 🔊 trên slide vẫn đọc)">🗣</button>
   <button id="bNotes" title="Ghi chú cho người chiếu (N)">📝</button>
   <button id="bFull" title="Toàn màn hình (F)">⛶</button>
 </div>
@@ -200,7 +201,7 @@ function pick(){ if(!CAN) return; var vs = speechSynthesis.getVoices();
 if(CAN){ pick(); speechSynthesis.onvoiceschanged = pick; }
 function say(t, rate){ if(!CAN || !t) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t);
   u.lang = VOICE ? VOICE.lang : 'en-GB'; if(VOICE) u.voice = VOICE; u.rate = rate || 0.85; speechSynthesis.speak(u); }
-var SFX = true; try{ SFX = localStorage.getItem('gwe-bg-sfx') !== '0'; }catch(e){}
+var SFX = true, VO = true; try{ SFX = localStorage.getItem('gwe-bg-sfx') !== '0'; VO = localStorage.getItem('gwe-bg-voice') !== '0'; }catch(e){}
 var NOTES = { ok:[[784,0,.16,.5],[1175,.1,.32,.5]], pop:[[660,0,.12,.35]], win:[[523,0,.3,.4],[659,.12,.3,.4],[784,.24,.3,.4],[1047,.36,.35,.4],[1319,.5,.6,.35]], sw:[[440,0,.08,.18],[660,.05,.1,.18]] };
 var URLS = {};
 function wav(k){ if(URLS[k]) return URLS[k]; var n = NOTES[k], sr = 22050, len = 0; n.forEach(function(x){ len = Math.max(len, x[1] + x[2] + .05); });
@@ -383,7 +384,7 @@ function next(){
   var s = S[cur];
   if(step < s.steps.length){ var t = s.steps[step++];
     t.sel.forEach(function(q){ var e = stage.querySelector(q); if(e) e.classList.add('on'); });
-    if(t.snd) sfx(t.snd); if(t.say) setTimeout(function(){ say(t.say); }, t.snd === 'ok' ? 380 : 150); if(t.fx === 'confetti') confetti();
+    if(t.snd) sfx(t.snd); if(t.say && VO) setTimeout(function(){ say(t.say); }, t.snd === 'ok' ? 380 : 150); if(t.fx === 'confetti') confetti();
   } else if(cur < S.length - 1){ cur++; step = 0; render(1); }
 }
 /* Lùi: chỉ ẩn hiệu ứng của lần bấm vừa rồi, không dựng lại cả trang (cô dặn 2026-12-22) */
@@ -404,7 +405,8 @@ $('bNext').onclick = next;
 if(NGUOI){ $('bBack').hidden = false; $('bBack').onclick = function(){ /* mở ở tab mới thì đóng tab, quay về trang tài liệu */ try{ if(window.opener && !window.opener.closed){ window.close(); return; } }catch(e){} location.href = '../index.html'; }; } $('bPrev').onclick = prev;
 $('bNotes').onclick = function(){ $('notes').hidden = !$('notes').hidden; };
 $('bFull').onclick = function(){ var d = document.documentElement; if(!document.fullscreenElement){ (d.requestFullscreen || d.webkitRequestFullscreen || function(){}).call(d); } else document.exitFullscreen(); };
-function sndLabel(){ $('bSnd').textContent = SFX ? '🔔' : '🔕'; }
+function sndLabel(){ $('bSnd').textContent = SFX ? '🔔' : '🔕'; $('bVoice').textContent = VO ? '🗣' : '🤐'; }
+$('bVoice').onclick = function(){ VO = !VO; if(!VO && CAN) speechSynthesis.cancel(); try{ localStorage.setItem('gwe-bg-voice', VO ? '1' : '0'); }catch(e){} sndLabel(); };
 $('bSnd').onclick = function(){ SFX = !SFX; try{ localStorage.setItem('gwe-bg-sfx', SFX ? '1' : '0'); }catch(e){} sndLabel(); };
 sndLabel();
 addEventListener('keydown', function(e){
