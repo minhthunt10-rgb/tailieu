@@ -71,6 +71,12 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
 .op{position:absolute;width:584px;height:78px;background:#fff;border:1.5px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:18px;padding:0 16px;font:26px Arial;color:var(--ink)}
 .op i{flex:none;width:54px;height:54px;border-radius:50%;background:var(--g);color:#fff;font:bold 24px/54px Arial;text-align:center;font-style:normal}
 .ans{position:absolute;width:596px;height:90px;border:5px solid var(--g);border-radius:17px}
+/* nghĩa nhỏ dưới cụm gạch chân / từ chính, hiện cùng đáp án (2026-12-22) */
+.stem .tx.gls{line-height:2.2}.stem .tx.gls.long{font-size:24px;line-height:2.35}
+.cl{position:relative;display:inline-block;line-height:1.25;text-indent:0}
+.gl{position:absolute;left:-60px;right:-60px;top:100%;margin-top:-1px;text-align:center;font:italic 18px/1.15 Arial;color:#3f7d2b;white-space:nowrap;pointer-events:none}
+.gl.k{color:var(--o);font-weight:bold}
+.vi{position:absolute;left:48px;top:486px;max-width:1184px;font:italic 23px/1.4 Arial;color:var(--ink);background:#fde3cf;padding:8px 18px;border-radius:10px}
 .sig{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:6px}
 .ans em{position:absolute;right:14px;top:17px;background:var(--g);color:#fff;font:bold 20px Arial;font-style:normal;padding:10px 18px;border-radius:24px}
 .ex{position:absolute;left:48px;width:1184px;bottom:52px;background:var(--ot);border:1.5px solid var(--o);border-radius:16px;padding:14px 20px;font:21px/1.4 Arial;color:var(--ink)}
@@ -167,8 +173,8 @@ var S = [];
 S.push({ cls:'cover', notes:'Slide bìa. Bấm Tiếp (hoặc phím →, Space) để bắt đầu.',
   html:'<div class="abs k">' + esc(D.grade) + '</div><h1>' + esc(D.unitTitle) + '</h1><div class="abs s">' + esc(D.subtitle) + '</div>'
     + '<div class="abs h">Bấm nửa PHẢI slide (→) để hiện đáp án, giải thích · nửa TRÁI (←) để lùi · 🔊 nghe đọc</div><img class="abs big" src="logo.png" alt="">', steps:[] });
-var G = [['1','Chiếu câu hỏi','Học sinh đọc câu, tự chọn đáp án vào vở hoặc giơ bảng A/B/C/D.'],['2','Bấm lần 1','Hiện đáp án đúng + hình minh hoạ, có tiếng “ting” và đọc từ.'],
-  ['3','Bấm lần 2','Hiện ô Giải thích + Dịch câu để trợ giảng giảng lại.'],['4','Nút 🔊 và 📝','🔊 đọc từ / câu tiếng Anh. 📝 (phím N) mở ghi chú có đáp án cho người chiếu.']];
+var G = [['1','Chiếu câu hỏi','Học sinh đọc câu, tự chọn đáp án vào vở hoặc giơ bảng A/B/C/D.'],['2','Bấm lần 1','Hiện đáp án đúng + hình minh hoạ + nghĩa nhỏ dưới các cụm gạch chân, có tiếng và đọc từ.'],
+  ['3','Bấm lần 2','Hiện nghĩa cả câu (bài săn lỗi: ô Giải thích) để trợ giảng giảng lại.'],['4','Nút 🔊 và 📝','🔊 đọc từ / câu tiếng Anh. 📝 (phím N) mở ghi chú có đáp án cho người chiếu.']];
 S.push({ notes:'Slide hướng dẫn cho trợ giảng, có thể bấm qua khi chiếu cho học sinh.', steps:[],
   html:'<h2 class="t">Cách dùng bài giảng</h2><div class="steps">' + G.map(function(s, i){ return '<div class="st" style="top:' + (130 + i * 130) + 'px"><i style="background:' + (i % 2 ? 'var(--o)' : 'var(--g)') + '">' + s[0] + '</i><div><b>' + s[1] + '</b><span>' + s[2] + '</span></div></div>'; }).join('') + '</div>' });
 D.vocabSets.forEach(function(set, k){
@@ -186,10 +192,16 @@ function clues(q){
   if(m) (m[1].match(/“([^”]+)”/g) || []).forEach(function(x){ x.slice(1, -1).split(/\s*(?:…|\.\.\.)\s*/).forEach(function(p){ if(p.trim().length > 2) out.push(p.trim()); }); });
   return out;
 }
-function fmtClue(stem, cl){
-  var s = String(stem);
+var GLIDS = [];
+function glWrap(inner, vi, k){ var id = 'gl' + GLIDS.length; GLIDS.push('#' + id);
+  return '<span class="cl">' + inner + '<small class="gl rv fade' + (k ? ' k' : '') + '" id="' + id + '">' + esc(vi) + '</small></span>'; }
+function fmtClue(stem, cl, gl){
+  var s = String(stem); GLIDS = [];
   cl.forEach(function(c){ var i = s.toLowerCase().indexOf(c.toLowerCase()); if(i >= 0) s = s.slice(0, i) + '\u0003' + s.slice(i, i + c.length) + '\u0004' + s.slice(i + c.length); });
-  return fmt(s).replace(/\u0003/g, '<span class="sig">').replace(/\u0004/g, '</span>');
+  var g = {}; if(gl) Object.keys(gl).forEach(function(x){ g[x.toLowerCase()] = gl[x]; });
+  var out = fmt(s).replace(/\u0003([^\u0004]*)\u0004/g, function(m, t){ var span = '<span class="sig">' + t + '</span>', vi = g[t.replace(/&amp;/g, '&').toLowerCase()]; return vi ? glWrap(span, vi) : span; });
+  if(gl) out = out.replace(/<span class="(kw|ul)">([^<]*)<\/span>/, function(m, c, t){ var vi = g[t.toLowerCase()]; return vi ? glWrap(m, vi, 1) : m; });
+  return out;
 }
 function exBox(q){ return '<div class="ex rv fade" id="ex"><b class="o">Giải thích: </b>' + fmt(q.why) + (q.dich ? '<div class="d"><b class="g">Dịch: </b>' + esc(q.dich) + '</div>' : '') + '</div>'; }
 D.sections.forEach(function(sec){
@@ -204,15 +216,18 @@ D.sections.forEach(function(sec){
           + '<div class="fix w rv" id="fw">Sai:&nbsp;<s>' + esc(q.wrong) + '</s></div><div class="arrow">→</div><div class="fix f rv" id="ff">Sửa:&nbsp;' + esc(q.fix) + '</div>' + exBox(q),
         steps:[{ sel:['#fw','#ff','#pic'], say:q.fix, snd:'ok' }, { sel:['#ex'], snd:'sw' }] });
     } else {
-      var L = ['A','B','C','D'], h = top + '<div class="stem"><div class="tx"><div>' + fmtClue(q.stem, clues(q)) + '</div></div>' + spkBtn(sentence) + '<img class="p rv" id="pic" src="' + IMG(q.img) + '" alt=""></div>'
+      var L = ['A','B','C','D'], h = top + '<div class="stem"><div class="tx' + (q.gl ? ' gls' + (plain(q.stem).length > 100 ? ' long' : '') : '') + '"><div>' + fmtClue(q.stem, clues(q), q.gl) + '</div></div>' + spkBtn(sentence) + '<img class="p rv" id="pic" src="' + IMG(q.img) + '" alt=""></div>'
         + (q.ask ? '<div class="ask">' + esc(q.ask) + '</div>' : '');
-      var ai = L.indexOf(q.answer);
+      var ai = L.indexOf(q.answer), glIds = GLIDS.slice();
       q.opts.forEach(function(o, i){ var x = 48 + (i % 2) * 600, y = 290 + Math.floor(i / 2) * 92;
         h += '<div class="op" style="left:' + x + 'px;top:' + y + 'px"><i>' + L[i] + '</i>' + esc(o) + '</div>';
         if(i === ai) h += '<div class="ans rv" id="an" style="left:' + (x - 6) + 'px;top:' + (y - 6) + 'px"><em>✓ Đúng</em></div>'; });
       var key = (q.stem.match(/\*\*([^*]+)\*\*|__([^_]+)__/) || []);
       var word = /^[a-z ,'-]+$/i.test(q.opts[ai]) ? q.opts[ai] : (key[1] || key[2] || '');
-      S.push({ html: h + exBox(q), notes:'Đáp án: ' + q.answer + '. ' + q.opts[ai] + '\n' + plain(q.why) + (q.dich ? '\nDịch: ' + q.dich : ''),
+      if(q.gl) S.push({ html: h + (q.dich ? '<div class="vi rv fade" id="vi">' + esc(q.dich) + '</div>' : ''),
+        notes:'Đáp án: ' + q.answer + '. ' + q.opts[ai] + '\nBấm 1: đáp án + nghĩa nhỏ dưới các cụm gạch chân. Bấm 2: nghĩa cả câu.\n' + plain(q.why) + (q.dich ? '\n' + q.dich : ''),
+        steps:[{ sel:['#an','#pic'].concat(glIds), say:word, snd:'ok' }].concat(q.dich ? [{ sel:['#vi'], snd:'pop' }] : []) });
+      else S.push({ html: h + exBox(q), notes:'Đáp án: ' + q.answer + '. ' + q.opts[ai] + '\n' + plain(q.why) + (q.dich ? '\nDịch: ' + q.dich : ''),
         steps:[{ sel:['#an','#pic'], say:word, snd:'ok' }, { sel:['#ex'], snd:'sw' }] });
     }
   });
