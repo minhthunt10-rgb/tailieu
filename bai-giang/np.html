@@ -20,6 +20,7 @@ img{-webkit-user-drag:none;pointer-events:none}
 .logo{position:absolute;right:16px;top:8px;width:120px;height:120px}
 .foot{position:absolute;bottom:12px;left:48px;right:48px;display:flex;justify-content:space-between;font:italic bold 15px Arial;z-index:2}
 .foot .l{color:var(--g)}.foot .r{color:var(--o)}.foot .who{position:absolute;left:50%;transform:translateX(-50%);bottom:-11px;font:11px Arial;color:#9a9a9a;opacity:.7;white-space:nowrap}
+.foot .brand{position:absolute;right:92px;top:-664px;font:italic bold 20px Arial;color:var(--o);white-space:nowrap}.div .foot .brand{color:#fde5d3}.cover .foot .brand,.end .foot .brand{right:0}
 .foot .slg{font:bold 15px Arial;white-space:nowrap}.foot .slg i{color:var(--o)}.foot .slg b{color:var(--g)}.div .foot .slg b,.div .foot .slg i{color:#fff}
 .div .foot .l{color:#e9f3e2}.div .foot .r{color:#fde5d3}
 .cover,.end{background:var(--gt)}
@@ -106,7 +107,7 @@ if(!D || !D.slides){ location.replace('../index.html'); return; }
 document.title = D.title;
 var S = D.slides;
 var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
-var FOOT = '<div class="foot"><span class="l">Grow with English</span><span class="slg"><b>Học hôm nay, vững bước ngày mai</b> – <i>Learn today, lead tomorrow.</i></span>' + (NGUOI ? '<span class="who">' + esc((NGUOI.ten ? NGUOI.ten + ' · ' : '') + NGUOI.email) + '</span>' : '') + '<span class="r">Tiếng Anh Ms. Minh Thư (0966.101.957)</span></div>';
+var FOOT = '<div class="foot"><span class="l">Grow with English</span><span class="slg"><b>Học hôm nay, vững bước ngày mai</b> – <i>Learn today, lead tomorrow.</i></span>' + (NGUOI ? '<span class="who">' + esc((NGUOI.ten ? NGUOI.ten + ' · ' : '') + NGUOI.email) + '</span>' : '') + '<span class="brand">Tiếng Anh Ms. Minh Thư (0966.101.957)</span></div>';
 var WM = '<img class="wm" src="logo.png" alt="">';
 
 /* ---------- tiếng ---------- */
