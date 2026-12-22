@@ -72,7 +72,7 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
 .op i{flex:none;width:54px;height:54px;border-radius:50%;background:var(--g);color:#fff;font:bold 24px/54px Arial;text-align:center;font-style:normal}
 .ans{position:absolute;width:596px;height:90px;border:5px solid var(--g);border-radius:17px}
 /* nghĩa nhỏ dưới cụm gạch chân / từ chính, hiện cùng đáp án (2026-12-22) */
-.stem .tx.gls{line-height:2.2}.stem .tx.gls.long{font-size:24px;line-height:2.35}
+.stem .tx.gls{line-height:2.5}.stem .tx.gls.long{font-size:25px;line-height:2.6}
 .cl{position:relative;display:inline-block;line-height:1.25;text-indent:0}
 .gl{position:absolute;left:-60px;right:-60px;top:100%;margin-top:-1px;text-align:center;font:italic 18px/1.15 Arial;color:#3f7d2b;white-space:nowrap;pointer-events:none}
 .gl.k{color:var(--o);font-weight:bold}
@@ -216,15 +216,16 @@ D.sections.forEach(function(sec){
           + '<div class="fix w rv" id="fw">Sai:&nbsp;<s>' + esc(q.wrong) + '</s></div><div class="arrow">→</div><div class="fix f rv" id="ff">Sửa:&nbsp;' + esc(q.fix) + '</div>' + exBox(q),
         steps:[{ sel:['#fw','#ff','#pic'], say:q.fix, snd:'ok' }, { sel:['#ex'], snd:'sw' }] });
     } else {
-      var L = ['A','B','C','D'], h = top + '<div class="stem"><div class="tx' + (q.gl ? ' gls' + (plain(q.stem).length > 100 ? ' long' : '') : '') + '"><div>' + fmtClue(q.stem, clues(q), q.gl) + '</div></div>' + spkBtn(sentence) + '<img class="p rv" id="pic" src="' + IMG(q.img) + '" alt=""></div>'
-        + (q.ask ? '<div class="ask">' + esc(q.ask) + '</div>' : '');
+      var dy = q.gl ? 50 : 0; /* câu có nghĩa nhỏ: khung xanh cao thêm 50px, phần dưới dời xuống */
+      var L = ['A','B','C','D'], h = top + '<div class="stem"' + (dy ? ' style="height:' + (150 + dy) + 'px"' : '') + '><div class="tx' + (q.gl ? ' gls' + (plain(q.stem).length > 100 ? ' long' : '') : '') + '"><div>' + fmtClue(q.stem, clues(q), q.gl) + '</div></div>' + spkBtn(sentence, dy ? 'top:' + (53 + dy / 2) + 'px' : '') + '<img class="p rv" id="pic" src="' + IMG(q.img) + '" alt=""' + (dy ? ' style="top:' + (10 + dy / 2) + 'px"' : '') + '></div>'
+        + (q.ask ? '<div class="ask"' + (dy ? ' style="top:' + (254 + dy) + 'px"' : '') + '>' + esc(q.ask) + '</div>' : '');
       var ai = L.indexOf(q.answer), glIds = GLIDS.slice();
-      q.opts.forEach(function(o, i){ var x = 48 + (i % 2) * 600, y = 290 + Math.floor(i / 2) * 92;
+      q.opts.forEach(function(o, i){ var x = 48 + (i % 2) * 600, y = 290 + dy + Math.floor(i / 2) * 92;
         h += '<div class="op" style="left:' + x + 'px;top:' + y + 'px"><i>' + L[i] + '</i>' + esc(o) + '</div>';
         if(i === ai) h += '<div class="ans rv" id="an" style="left:' + (x - 6) + 'px;top:' + (y - 6) + 'px"><em>✓ Đúng</em></div>'; });
       var key = (q.stem.match(/\*\*([^*]+)\*\*|__([^_]+)__/) || []);
       var word = /^[a-z ,'-]+$/i.test(q.opts[ai]) ? q.opts[ai] : (key[1] || key[2] || '');
-      if(q.gl) S.push({ html: h + (q.dich ? '<div class="vi rv fade" id="vi">' + esc(q.dich) + '</div>' : ''),
+      if(q.gl) S.push({ html: h + (q.dich ? '<div class="vi rv fade" id="vi" style="top:' + (486 + dy) + 'px">' + esc(q.dich) + '</div>' : ''),
         notes:'Đáp án: ' + q.answer + '. ' + q.opts[ai] + '\nBấm 1: đáp án + nghĩa nhỏ dưới các cụm gạch chân. Bấm 2: nghĩa cả câu.\n' + plain(q.why) + (q.dich ? '\n' + q.dich : ''),
         steps:[{ sel:['#an','#pic'].concat(glIds), say:word, snd:'ok' }].concat(q.dich ? [{ sel:['#vi'], snd:'pop' }] : []) });
       else S.push({ html: h + exBox(q), notes:'Đáp án: ' + q.answer + '. ' + q.opts[ai] + '\n' + plain(q.why) + (q.dich ? '\nDịch: ' + q.dich : ''),
