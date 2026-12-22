@@ -123,6 +123,7 @@ var $ = function(id){ return document.getElementById(id); };
 var NGUOI = null, D = window.BG;
 if(!D){ try{ var x = JSON.parse(sessionStorage.getItem('gwe-bai-giang')); D = x.data; NGUOI = x.nguoi; }catch(e){} }
 if(!D){ location.replace('../index.html'); return; }
+if(D.slides){ location.replace('np.html'); return; } /* bài giảng ngữ pháp (dựng bằng build-web-np.js) chạy ở np.html */
 document.title = D.title;
 var IMG = function(e){ return 'img/' + Array.from(e).map(function(c){ return c.codePointAt(0).toString(16); }).filter(function(h){ return h !== 'fe0f'; }).join('-') + '.png'; };
 var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
