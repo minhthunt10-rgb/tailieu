@@ -262,13 +262,23 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   }
 
   // ---------- Trang xem ----------
-  // Bài giảng trình chiếu (.baigiang.json): lấy nội dung sau khi đăng nhập, mở trang bai-giang/ trong cùng tab
+  // Bài giảng trình chiếu (.baigiang.json): lấy nội dung sau khi đăng nhập, mở trang bai-giang/ ở TAB MỚI (cô dặn 2026-12-22).
+  // Tab mới mở ngay lúc bấm (kẻo trình duyệt chặn cửa sổ bật lên); dữ liệu gửi qua localStorage một lần (?k=…), trang bài giảng đọc xong xoá ngay.
   function moBaiGiang(t) {
+    var w = null; try { w = window.open('about:blank', '_blank'); } catch (e) {}
+    if (w) { try { w.document.write('<p style="font:18px Arial;padding:24px">Đang mở bài giảng…</p>'); } catch (e) {} }
     thongBao('Đang mở bài giảng…');
     goi({ viec: 'moFile', token: phien.token, id: t.id }).then(function (d) {
-      sessionStorage.setItem('gwe-bai-giang', JSON.stringify({ data: JSON.parse(d.noiDung), nguoi: { ten: phien.ten, email: phien.email } }));
+      var goi1 = JSON.stringify({ data: JSON.parse(d.noiDung), nguoi: { ten: phien.ten, email: phien.email } });
+      if (w && !w.closed) {
+        var k = 'gwe-bg-' + Date.now();
+        try { Object.keys(localStorage).forEach(function (x) { if (x.indexOf('gwe-bg-') === 0) localStorage.removeItem(x); }); localStorage.setItem(k, goi1); }
+        catch (e) { w.close(); w = null; }
+        if (w) { w.location.href = 'bai-giang/index.html?k=' + k; thongBao('Đã mở bài giảng ở tab mới.'); return; }
+      }
+      sessionStorage.setItem('gwe-bai-giang', goi1);
       location.href = 'bai-giang/index.html';
-    }).catch(xuLyLoi);
+    }).catch(function (e) { if (w && !w.closed) w.close(); xuLyLoi(e); });
   }
 
   function moTaiLieu(t) {

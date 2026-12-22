@@ -109,6 +109,8 @@ b.o{color:var(--o)}b.hl{color:var(--ink);background:#ffe566;white-space:nowrap;p
 (function(){
 var $ = function(id){ return document.getElementById(id); };
 /* Bản có đăng nhập (tailieu.msminhthu.com): dữ liệu do trang Kho tài liệu lấy về sau khi đăng nhập, để trong sessionStorage */
+/* mở ở TAB MỚI từ trang tài liệu: dữ liệu gửi qua localStorage một lần (?k=…), chuyển vào sessionStorage của tab này rồi xoá */
+(function(){ var k = (location.search.match(/[?&]k=([\w-]+)/) || [])[1]; if(!k) return; try{ var v = localStorage.getItem(k); if(v) sessionStorage.setItem('gwe-bai-giang', v); localStorage.removeItem(k); history.replaceState(null, '', location.pathname + location.hash); }catch(e){} })();
 var NGUOI = null, D = window.BG;
 if(!D){ try{ var x = JSON.parse(sessionStorage.getItem('gwe-bai-giang')); D = x.data; NGUOI = x.nguoi; }catch(e){} }
 if(!D || !D.slides){ if(window.BG_GATE) window.BG_GATE(); else location.replace('../index.html'); return; }
@@ -158,14 +160,19 @@ function next(){
     if(t.say && VO) later(function(){ say(t.say[0]); }, t.say[1]);
   } else if(cur < S.length - 1){ cur++; step = 0; render(1); }
 }
-function prev(){ if(step > 0){ step--; render(0); } else if(cur > 0){ cur--; step = S[cur].steps.length; render(-1); } }
+/* Lùi: chỉ ẩn hiệu ứng của lần bấm vừa rồi, không dựng lại cả trang (cô dặn 2026-12-22) */
+function prev(){ var s = S[cur];
+  if(step > 0){ clearT(); if(CAN) speechSynthesis.cancel(); var t = s.steps[--step], keep = {};
+    for(var i = 0; i < step; i++) s.steps[i].on.forEach(function(x){ keep[x[0]] = 1; var e = $(x[0]); if(e) e.classList.add('on'); });
+    t.on.forEach(function(x){ if(keep[x[0]]) return; var e = $(x[0]); if(e) e.classList.remove('on', 'now'); });
+  } else if(cur > 0){ cur--; step = S[cur].steps.length; render(-1); } }
 function fit(){ var W = innerWidth, H = innerHeight - 52, k = Math.min(W / 1280, H / 720) * 0.98; stage.style.transform = 'scale(' + k + ')'; }
 addEventListener('resize', fit); fit();
 /* Bấm nửa TRÁI slide = lùi lại · nửa PHẢI = tiếp */
 function benTrai(e){ var r = stage.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; }
 stage.addEventListener('click', function(e){ var b = e.target.closest('.spk'); if(b){ say(b.getAttribute('data-say'), 0.8); return; } if(benTrai(e)) prev(); else next(); });
 stage.addEventListener('mousemove', function(e){ stage.style.cursor = e.target.closest('.spk') ? 'pointer' : (benTrai(e) ? 'w-resize' : 'e-resize'); });
-if(NGUOI){ $('bBack').hidden = false; $('bBack').onclick = function(){ location.href = '../index.html'; }; }
+if(NGUOI){ $('bBack').hidden = false; $('bBack').onclick = function(){ /* mở ở tab mới thì đóng tab, quay về trang tài liệu */ try{ if(window.opener && !window.opener.closed){ window.close(); return; } }catch(e){} location.href = '../index.html'; }; }
 $('bNext').onclick = next; $('bPrev').onclick = prev;
 $('bNotes').onclick = function(){ $('notes').hidden = !$('notes').hidden; };
 $('bFull').onclick = function(){ var d = document.documentElement; if(!document.fullscreenElement){ (d.requestFullscreen || d.webkitRequestFullscreen || function(){}).call(d); } else document.exitFullscreen(); };
