@@ -15,7 +15,7 @@ var CAU_HINH = {
   MOT_MAY: true,         // true = mỗi email chỉ xem trên 1 máy cùng lúc (đăng nhập máy mới thì máy cũ bị thoát)
   SAI_TOI_DA: 5,         // nhập sai mật khẩu bao nhiêu lần thì khoá tạm
   PHUT_KHOA: 15,         // khoá tạm bao nhiêu phút
-  GIO_MO_GOI: 6,         // nhập đúng mật khẩu 4 số của gói thì dùng được bao nhiêu giờ (tối đa 6)
+  GIO_MO_GOI: 3,         // nhập đúng mật khẩu 4 số của gói thì dùng được bao nhiêu giờ (tối đa 6)
   MB_TOI_DA: 40          // file PDF lớn hơn số này (MB) sẽ báo lỗi
 };
 

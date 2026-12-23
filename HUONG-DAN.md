@@ -39,7 +39,7 @@ Trang cho người xem đọc tài liệu Drive của cô dạng từng trang �
 |---|---|---|---|
 | BÀI GIẢNG TRÌNH CHIẾU | (máy tự tạo) | 7 | (máy tự ghi) |
 
-- Người xem bấm vào gói từ trang chính thì phải nhập đúng 4 số. Sai 5 lần thì khoá 15 phút.
+- Người xem bấm vào gói từ trang chính thì phải nhập đúng 4 số. Nhập đúng thì dùng được tối đa 3 giờ, sau đó phải nhập lại. Sai 5 lần thì khoá 15 phút.
 - Đúng số ngày ở cột C thì máy tự đổi mật khẩu mới, cô mở bảng này để xem. Để trống cột C = không tự đổi.
 - Cô gõ đè mật khẩu khác lúc nào cũng được, số ngày đếm lại từ lúc đó. Mật khẩu cũ hết tác dụng sau khoảng 1 phút.
 - Thêm dòng = đặt mật khẩu cho gói khác. Xoá dòng = bỏ mật khẩu. **Đổi tên thư mục thì phải sửa tên ở đây**, nếu không gói sẽ không còn hỏi mật khẩu.
