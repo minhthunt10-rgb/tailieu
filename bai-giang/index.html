@@ -169,6 +169,7 @@ span.hz{background:#fff27a;border-radius:6px;padding:0 4px;box-shadow:0 0 0 2px 
 .post{position:absolute;left:48px;top:156px;width:1184px;height:524px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:16px;background:#fff;padding:16px 28px;font:24px/1.62 Arial;color:var(--ink);box-shadow:0 3px 12px rgba(0,0,0,.06)}
 .post h3{margin:0 0 6px;font:bold 24px Arial;color:var(--o);text-align:center}.post p{margin:0 0 6px}
 .post b.n{color:var(--g)}
+.post.d1{font:22px/1.5 Arial}.post.d1 p{margin:0 0 4px}.post.d2{font:20px/1.42 Arial;padding:12px 24px}.post.d2 p{margin:0 0 3px}
 .story{position:absolute;left:48px;top:96px;width:1184px;height:580px;box-sizing:border-box;border-radius:16px;background:var(--gt);padding:18px 28px;font:23px/1.6 Arial;color:var(--ink)}
 .story h3{margin:0 0 8px;font:bold 26px Arial;color:var(--g);text-align:center}.story b{color:var(--o)}
 .vbig{position:absolute;left:48px;top:96px;width:1184px;box-sizing:border-box;font:italic 22px/1.6 Arial;color:var(--ink);background:#fde3cf;padding:16px 24px;border-radius:14px}
@@ -418,9 +419,10 @@ function wfSec(sec){
     S.push({ html:h, steps:st, notes:'Mỗi câu 3 lần bấm: đáp án → giải thích → nghĩa cả câu.\n' + its.map(function(q, k){ return (p * sec.per + k + 1) + '. ' + q.ans + ' – ' + q.why + (q.dich ? ' | ' + q.dich : ''); }).join('\n') });
   }
 }
+function reEsc(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 function storySlide(sec){ var t = sec.story;
   S.push({ steps:[], notes:'Cho HS đọc lướt cả câu chuyện, chú ý 8 từ in đậm. Sau đó làm từng câu.\n' + t.dich,
-    html:'<div class="chip">' + esc(sec.chip) + '</div><div class="story"><h3>' + esc(t.title) + '</h3>' + esc(t.text).replace(/\((\d)\) ((?:passed down|heritage site|appreciate|restore|donations|die out|promote|intangible))/g, '<b>($1) $2</b>') + '</div>' });
+    html:'<div class="chip">' + esc(sec.chip) + '</div><div class="story"><h3>' + esc(t.title) + '</h3>' + esc(t.text).replace(sec.storyWords ? new RegExp('\\((\\d)\\) (' + sec.storyWords.map(function(x){ return reEsc(esc(x)); }).join('|') + ')', 'g') : /\((\d)\) ((?:passed down|heritage site|appreciate|restore|donations|die out|promote|intangible))/g, '<b>($1) $2</b>') + '</div>' });
 }
 function oddSec(sec){
   var L = ['A','B','C','D'];
@@ -436,8 +438,8 @@ function oddSec(sec){
   }
 }
 function gapSec(sec){
-  var st = [], used = {}, h = '<div class="chip">' + esc(sec.chip) + '</div><div class="wbx">' + sec.box.map(function(w, i){ return '<span id="b' + i + '">' + esc(w) + '</span>'; }).join('·') + '</div>'
-    + '<div class="post"><h3>' + esc(sec.title) + '</h3>';
+  var st = [], used = {}, h = '<div class="chip">' + esc(sec.chip) + '</div><div class="wbx"' + (sec.box.join(' ').length > 110 ? ' style="font-size:16px"' : sec.box.join(' ').length > 92 ? ' style="font-size:17.5px"' : '') + '>' + sec.box.map(function(w, i){ return '<span id="b' + i + '">' + esc(w) + '</span>'; }).join('·') + '</div>'
+    + '<div class="post' + (function(){ var n = sec.paras.join(' ').length + sec.paras.length * 40; return n > 1250 ? ' d2' : n > 1000 ? ' d1' : ''; })() + '"><h3>' + esc(sec.title) + '</h3>';
   sec.paras.forEach(function(p){ h += '<p>' + esc(p).replace(/\((\d+)\) ([A-Za-z-]+)/g, function(m, n, w){ var bi = sec.box.indexOf(w);
     st.push({ sel:['#g' + n].concat(bi >= 0 ? ['#b' + bi] : []), say:w, snd:'ok' });
     return '<b class="n">(' + n + ')</b> <span class="bl"><span class="rv" id="g' + n + '">' + w + '</span></span>'; }) + '</p>'; });
