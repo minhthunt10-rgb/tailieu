@@ -101,9 +101,20 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
 .fc .f2 img{position:absolute;left:34px;top:30px;width:120px;height:120px}
 .fc .f2 .w{position:absolute;left:176px;right:30px;top:46px;font:bold 40px Arial;color:var(--g)}
 .fc .f2 .w small{display:block;font:24px Arial;color:var(--mute);margin-top:6px}
-.fc .f2 .m{position:absolute;left:40px;right:40px;top:180px;height:150px;display:flex;align-items:center;justify-content:center;text-align:center;font:bold 52px/1.2 Arial;color:var(--o)}
-.fc .f2 .ex{position:absolute;left:50px;right:auto;width:800px;box-sizing:border-box;top:360px;height:140px;display:flex;align-items:center;justify-content:center;text-align:center;font:italic 28px/1.4 Arial;color:var(--ink);background:none;border:0;border-top:2px dashed #f2b48a;border-radius:0;bottom:auto;padding:10px 0 0}
+.fc .f2 .m{position:absolute;left:40px;right:40px;top:165px;height:150px;display:flex;align-items:center;justify-content:center;text-align:center;font:bold 52px/1.2 Arial;color:var(--o)}
+.fc .f2 .ex{position:absolute;left:50px;right:auto;width:800px;box-sizing:border-box;top:330px;bottom:auto;height:auto;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:#e6f3dc;border:2px solid #9cc983;border-radius:18px;padding:14px 22px}
+.fc .f2 .ex .e{font:italic 27px/1.35 Arial;color:var(--ink)}.fc .f2 .ex .v{font:italic 23px/1.35 Arial;color:#3f6f2a}
 .fcn{position:absolute;left:1104px;top:560px;font:bold 22px Arial;color:var(--mute)}
+/* mở rộng: trắc nghiệm từng từ */
+.xh{position:absolute;left:48px;top:84px;width:1184px;height:96px;display:flex;align-items:center;gap:18px}
+.xh img{width:84px;height:84px}.xh b{font:bold 44px Arial;color:var(--g)}.xh i{font:italic 26px Arial;color:var(--mute)}
+.xq{position:absolute;left:48px;width:1184px;height:130px;border:2px solid #dcebd1;border-radius:18px;background:#f8fcf5;box-sizing:border-box}
+.xq .t{position:absolute;left:18px;top:10px;right:18px;font:bold 25px Arial;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xq .t span{color:var(--o)}
+.xq .o{position:absolute;top:56px;height:58px;border:2px solid #cfdcc5;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font:24px Arial;color:var(--ink);box-sizing:border-box;transition:all .35s}
+.xq .o b{color:var(--g);margin-right:8px}
+.xq .o.ok.on{background:#5b9a3c;border-color:#5b9a3c;color:#fff;transform:scale(1.04)}.xq .o.ok.on b{color:#fff}
+.xn{position:absolute;left:48px;top:628px;width:1184px;box-sizing:border-box;padding:10px 18px;border-radius:14px;background:var(--ot);border:1.5px solid var(--o);font:20px/1.35 Arial;color:var(--ink)}
 /* game nhỏ */
 .gm .chip{background:linear-gradient(90deg,#7a4fd0,#b468e0)}
 .gtt{position:absolute;left:48px;top:90px;font:bold 34px Arial;color:#7a4fd0}.gtt small{display:block;font:italic 20px Arial;color:var(--mute);margin-top:4px}
@@ -151,7 +162,8 @@ h2.t{position:absolute;left:48px;top:28px;margin:0;font:bold 44px Arial;color:va
 .bl{display:inline-block;min-width:60px;padding:0 8px;border-bottom:2px solid var(--ink);text-align:center;line-height:1.15}
 .bl .rv{color:var(--red);font-weight:bold}
 .wf .why{display:block;margin:4px 0 0 34px;font:italic 18px/1.3 Arial;color:var(--g)}
-.wf .wvi{display:table;margin:4px 0 0 34px;font:italic 19px/1.3 Arial;color:var(--ink);background:#fde3cf;padding:1px 12px;border-radius:8px}
+span.hz{background:#fff27a;border-radius:6px;padding:0 4px;box-shadow:0 0 0 2px #ffe14d}
+.wvi{display:table;margin:4px 0 0 34px;font:italic 19px/1.3 Arial;color:var(--ink);background:#fde3cf;padding:1px 12px;border-radius:8px}
 .wbx{position:absolute;left:48px;top:92px;width:1184px;box-sizing:border-box;border:2px solid var(--o);border-radius:14px;background:var(--ot);padding:9px 12px;font:bold 19px Arial;color:var(--ink);text-align:center;white-space:nowrap}
 .wbx span{display:inline-block;margin:0 7px;transition:opacity .3s}.wbx span.on{text-decoration:line-through;text-decoration-color:var(--red);opacity:.4}
 .post{position:absolute;left:48px;top:156px;width:1184px;height:524px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:16px;background:#fff;padding:16px 28px;font:24px/1.62 Arial;color:var(--ink);box-shadow:0 3px 12px rgba(0,0,0,.06)}
@@ -335,9 +347,20 @@ function flashSec(sec){
     var h = '<div class="chip">' + esc(sec.chip) + '</div><div class="num">Từ ' + (i + 1) + '/' + N + '</div>'
       + '<div class="fc" id="fc"><div class="in"><div class="fa f1"><img src="' + IMG(w.emoji) + '" alt=""><div class="w">' + esc(w.word) + ' <small>(' + esc(w.pos) + ')</small></div>'
       + '<div class="ip">' + esc(w.ipa) + '</div>' + spkBtn(w.word) + '<div class="hint">Đoán nghĩa rồi bấm để lật thẻ</div></div>'
-      + '<div class="fa f2"><img src="' + IMG(w.emoji) + '" alt=""><div class="w">' + esc(w.word) + '<small>' + esc(w.pos) + ' · ' + esc(w.ipa) + '</small></div><div class="m">' + esc(w.mean) + '</div><div class="ex">' + esc(w.ex) + '</div></div></div></div>';
+      + '<div class="fa f2"><img src="' + IMG(w.emoji) + '" alt=""><div class="w">' + esc(w.word) + '<small>' + esc(w.pos) + ' · ' + esc(w.ipa) + '</small></div><div class="m">' + esc(w.mean) + '</div><div class="ex"><div class="e">' + esc(w.ex) + '</div>' + (w.exVi ? '<div class="v">' + esc(w.exVi) + '</div>' : '') + '</div></div></div></div>';
     S.push({ html:h, steps:[{ sel:['#fc'], say:w.word, snd:'pop' }], notes:'Từ ' + (i + 1) + ': ' + w.word + ' (' + w.pos + ') ' + w.ipa + ' = ' + w.mean + '\nVí dụ: ' + w.ex + '\nCho HS đọc to, đoán nghĩa, rồi bấm lật thẻ.' });
     var g = sec.games[gi]; if(g && g.after === i + 1){ gameSlide(g, gi + 1); gi++; }
+  });
+}
+function expandSec(sec){ var L = ['A','B','C','D'], N = sec.items.length;
+  sec.items.forEach(function(it, i){ var st = [], h = '<div class="chip">' + esc(sec.chip) + '</div><div class="num">Từ ' + (i + 1) + '/' + N + '</div>'
+      + '<div class="xh"><img src="' + IMG(it.emoji) + '" alt=""><b>' + esc(it.word) + '</b><i>(' + esc(it.pos) + ') ' + esc(it.mean) + '</i>' + spkBtn(it.word).replace('class="spk"', 'class="spk" style="position:static"') + '</div>';
+    it.qs.forEach(function(q, k){ var y = 186 + k * 145, n = q.opts.length, w = Math.floor((1184 - 36 - (n - 1) * 16) / n);
+      h += '<div class="xq" style="top:' + y + 'px"><div class="t">' + (k + 1) + '. ' + esc(q.q).replace('______', '<span>______</span>') + '</div>';
+      q.opts.forEach(function(o, j){ h += '<div class="o' + (j === q.ans ? ' ok" id="x' + k : '') + '" style="left:' + (18 + j * (w + 16)) + 'px;width:' + w + 'px"><b>' + L[j] + '.</b>' + esc(o) + '</div>'; });
+      h += '</div>'; st.push({ sel:['#x' + k], say:q.opts[q.ans], snd:'ok' }); });
+    if(it.note){ h += '<div class="xn rv fade" id="xn"><b style="color:var(--o)">Lưu ý: </b>' + esc(it.note) + '</div>'; st.push({ sel:['#xn'], snd:'pop' }); }
+    S.push({ html:h, steps:st, notes:'Mở rộng – ' + it.word + ': HS chọn nhanh (giơ tay A/B/C/D), bấm để hiện đáp án.\n' + it.qs.map(function(q, k){ return (k + 1) + '. ' + q.q + ' → ' + q.opts[q.ans]; }).join('\n') + (it.note ? '\nLưu ý: ' + it.note : '') });
   });
 }
 function gameSlide(g, n){
@@ -390,7 +413,7 @@ function wfSec(sec){
   for(var p = 0; p < pages; p++){
     var its = sec.items.slice(p * sec.per, (p + 1) * sec.per), st = [], h = '<div class="chip">' + esc(sec.chip) + '</div><div class="num">Câu ' + (p * sec.per + 1) + '–' + (p * sec.per + its.length) + '</div><div class="ask" style="top:96px">' + esc(sec.task) + '</div>';
     its.forEach(function(q, k){ var n = p * sec.per + k + 1;
-      h += '<div class="wf" style="top:' + (132 + k * 107) + 'px"><span class="n">' + n + '.</span>' + esc(q.stem).replace('______', '<span class="bl"><span class="rv" id="w' + k + '">' + esc(q.ans) + '</span></span>') + ' <span class="rt">(' + esc(q.root) + ')</span><span class="why rv fade" id="y' + k + '">' + esc(q.why) + '</span>' + (q.dich ? '<span class="wvi rv fade" id="v' + k + '">' + esc(q.dich) + '</span>' : '') + '</div>';
+      h += '<div class="wf" style="top:' + (132 + k * 107) + 'px"><span class="n">' + n + '.</span>' + (q.hl ? esc(q.stem).replace(esc(q.hl), '<span class="hz">' + esc(q.hl) + '</span>') : esc(q.stem)).replace('______', '<span class="bl"><span class="rv" id="w' + k + '">' + esc(q.ans) + '</span></span>') + ' <span class="rt">(' + esc(q.root) + ')</span><span class="why rv fade" id="y' + k + '">' + esc(q.why) + '</span>' + (q.dich ? '<span class="wvi rv fade" id="v' + k + '">' + esc(q.dich) + '</span>' : '') + '</div>';
       st.push({ sel:['#w' + k], say:q.ans, snd:'ok' }, { sel:['#y' + k], snd:'pop' }); if(q.dich) st.push({ sel:['#v' + k], snd:'pop' }); });
     S.push({ html:h, steps:st, notes:'Mỗi câu 3 lần bấm: đáp án → giải thích → nghĩa cả câu.\n' + its.map(function(q, k){ return (p * sec.per + k + 1) + '. ' + q.ans + ' – ' + q.why + (q.dich ? ' | ' + q.dich : ''); }).join('\n') });
   }
@@ -424,6 +447,7 @@ function gapSec(sec){
 D.sections.forEach(function(sec){
   if(sec.name) divSlide(sec);
   if(sec.type === 'flash') flashSec(sec);
+  else if(sec.type === 'expand') expandSec(sec);
   else if(sec.type === 'table') tableSec(sec);
   else if(sec.type === 'colloc') collocSec(sec);
   else if(sec.type === 'wordform') wfSec(sec);
