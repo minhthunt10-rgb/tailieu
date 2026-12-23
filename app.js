@@ -69,6 +69,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
       }[m];
       return;
     }
+    if (m === 'CAN_PIN') {   // hết giờ mở gói hoặc mật khẩu gói vừa đổi → hỏi lại
+      dongXem(); hienMan('manThuVien');
+      var goi0 = duong[0] || phien.goi[0]; duong = [];
+      hoiPin(goi0);
+      return;
+    }
     if (/Failed to fetch|NetworkError/i.test(m)) m = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
     thongBao(m);
   }
@@ -121,7 +127,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     $('tenNguoiXem').textContent = 'Xin chào, ' + (phien.ten || phien.email);
     hienMan('manThuVien');
     duong = [];
-    if (phien.goi.length === 1) moThuMuc(phien.goi[0]); else veGoc();
+    if (phien.goi.length === 1) moThuMuc(phien.goi[0], true); else veGoc();
   }
 
   // ---------- Mở tài liệu theo mã (link từ nhà sách: ?ma=HK12D1) – KHÔNG cần đăng nhập ----------
@@ -155,27 +161,66 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   function veGoc() {
     veDuongDan();
     var ds = $('danhSach'); ds.innerHTML = '';
-    phien.goi.forEach(function (g) { ds.appendChild(theThuMuc(g, 'Gói tài liệu')); });
+    phien.goi.forEach(function (g) { ds.appendChild(theThuMuc(g, 'Gói tài liệu', true)); });
   }
 
-  function theThuMuc(tm, phu) {
+  function theThuMuc(tm, phu, laGoi) {
     var b = el('button', 'muc');
     b.appendChild(el('span', 'bieu thu-muc', '📁'));
     var c = el('span', 'chu'); c.appendChild(el('b', '', tm.ten)); c.appendChild(el('small', '', phu || 'Thư mục'));
     b.appendChild(c);
-    b.onclick = function () { moThuMuc(tm); };
+    b.onclick = function () { moThuMuc(tm, laGoi); };
     return b;
+  }
+
+  // ---------- Mật khẩu 4 số của gói ----------
+  var pinGoi = null;   // gói đang chờ nhập mật khẩu
+  function hoiPin(g) {
+    pinGoi = g; duong = []; veGoc();
+    $('pinTenGoi').textContent = g.ten;
+    $('oPin').value = ''; $('loiPin').textContent = ''; $('manPin').hidden = false;
+    $('oPin').focus();
+  }
+  function dongPin() { pinGoi = null; $('manPin').hidden = true; }
+  $('nutHuyPin').onclick = dongPin;
+  $('manPin').addEventListener('keydown', function (e) { if (e.key === 'Escape') dongPin(); });
+  $('oPin').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 4);
+    if (this.value.length === 4) guiPin();
+  });
+  $('formPin').addEventListener('submit', function (e) { e.preventDefault(); guiPin(); });
+  function guiPin() {
+    var g = pinGoi, pin = $('oPin').value;
+    if (!g || $('nutPin').disabled) return;
+    if (pin.length !== 4) { $('loiPin').textContent = 'Hãy nhập đủ 4 số.'; return; }
+    $('nutPin').disabled = $('oPin').disabled = true; $('nutPin').textContent = 'Đang kiểm tra…'; $('loiPin').textContent = '';
+    goi({ viec: 'danhSach', token: phien.token, id: g.id, vaoGoi: true, pin: pin }).then(function (d) {
+      if (pinGoi !== g) return;
+      dongPin();
+      duong = [{ id: g.id, ten: g.ten }]; veDuongDan(); veThuMuc(d);
+    }).catch(function (err) {
+      if (pinGoi !== g) return;
+      if (/^(HET_PHIEN|MAY_KHAC|HET_QUYEN)$/.test(err.message)) { dongPin(); xuLyLoi(err); return; }
+      $('loiPin').textContent = loiChu(err); $('oPin').value = '';
+    }).then(function () {
+      $('nutPin').disabled = $('oPin').disabled = false; $('nutPin').textContent = 'Mở gói';
+      if (pinGoi) $('oPin').focus();
+    });
   }
 
   var NHAN_LOAI = { pdf: 'PDF', word: 'DOC', gdoc: 'DOC', ppt: 'PPT', gslide: 'PPT', gsheet: 'XLS', baigiang: 'CHIẾU' };
 
-  function moThuMuc(tm) {
+  function moThuMuc(tm, laGoi) {
     duong.push({ id: tm.id, ten: tm.ten });
     veDuongDan();
     var ds = $('danhSach'); ds.innerHTML = '';
     var cho = el('div', 'khung-cho'); cho.appendChild(el('div', 'vong')); ds.appendChild(cho);
-    goi({ viec: 'danhSach', token: phien.token, id: tm.id }).then(function (d) {
-      ds.innerHTML = '';
+    goi({ viec: 'danhSach', token: phien.token, id: tm.id, vaoGoi: !!laGoi }).then(veThuMuc)
+      .catch(function (err) { ds.innerHTML = ''; ds.appendChild(el('p', 'trong', 'Không mở được thư mục.')); xuLyLoi(err); });
+  }
+
+  function veThuMuc(d) {
+      var ds = $('danhSach'); ds.innerHTML = '';
       d.thuMuc.forEach(function (t) { ds.appendChild(theThuMuc(t)); });
       d.tep.forEach(function (t) {
         var b = el('button', 'muc');
@@ -187,7 +232,6 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
         ds.appendChild(b);
       });
       if (!d.thuMuc.length && !d.tep.length) ds.appendChild(el('p', 'trong', 'Thư mục này chưa có tài liệu.'));
-    }).catch(function (err) { ds.innerHTML = ''; ds.appendChild(el('p', 'trong', 'Không mở được thư mục.')); xuLyLoi(err); });
   }
 
   // ---------- Giải mã ----------
@@ -320,7 +364,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
           if (!daLuu) return taiTuMayChu();
           // Mở từ bản đã lưu trên máy: vẫn báo máy chủ để kiểm quyền + ghi nhật ký (không phải chờ)
           goi({ viec: 'ghiXem', token: phien.token, id: t.id }).catch(function (err) {
-            if (/^(HET_PHIEN|MAY_KHAC|HET_QUYEN)$/.test(err.message) || /không được xem/.test(err.message)) xuLyLoi(err);
+            if (/^(HET_PHIEN|MAY_KHAC|HET_QUYEN|CAN_PIN)$/.test(err.message) || /không được xem/.test(err.message)) xuLyLoi(err);
           });
           return daLuu;
         }).then(function (bytes) {
@@ -515,6 +559,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
       if (!/@gmail\.com$/.test(yc.email) || yc.matKhau !== '123456') return cho(null).then(function () { throw new Error('Email hoặc mật khẩu không đúng. Còn 4 lần thử. (Chế độ thử: email @gmail.com, mật khẩu 123456)'); });
       return cho({ ok: true, token: 'tok-thu', ten: 'Trợ giảng thử', email: yc.email, goi: GOI, hetHan: Date.now() + 7 * 86400e3 });
     }
+    if (yc.viec === 'danhSach' && yc.id === 'g1' && yc.vaoGoi && yc.pin !== '0427') return cho(null).then(function () { throw new Error(yc.pin ? 'Mật khẩu không đúng. Còn 4 lần thử. (Chế độ thử: 0427)' : 'CAN_PIN'); });
     if (yc.viec === 'danhSach') return cho(Object.assign({ ok: true }, TM[yc.id]));
     if (yc.viec === 'dangXuat') return cho({ ok: true });
     if (yc.viec === 'ghiXem') return cho({ ok: true });

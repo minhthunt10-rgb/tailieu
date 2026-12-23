@@ -54,6 +54,16 @@ button { font: inherit; cursor: pointer; }
 .loi { color: #c62828; min-height: 20px; font-size: 14px; margin: 10px 0 0; }
 .ghi-chu { color: var(--mo); font-size: 12.5px; margin: 8px 0 0; }
 
+/* ===== Mật khẩu 4 số của gói ===== */
+.man-pin { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(43, 32, 20, .5); }
+.man-pin h2 { margin: 0 0 6px; font-size: 20px; color: var(--cam-dam); }
+.man-pin label.phu { text-align: center; margin-bottom: 14px; }
+#oPin {
+  width: 190px; padding: 10px 0 10px 14px; text-align: center; font-family: inherit; font-size: 30px; font-weight: 700;
+  letter-spacing: 14px; border: 2px solid var(--vien); border-radius: 10px; outline: none; -webkit-text-security: disc;
+}
+#oPin:focus { border-color: var(--cam); }
+
 /* ===== Thư viện ===== */
 .thanh-tren {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px;

@@ -34,6 +34,16 @@ Trang cho người xem đọc tài liệu Drive của cô dạng từng trang �
 - Mỗi email chỉ xem **1 máy cùng lúc**: đăng nhập máy mới thì máy cũ bị thoát. Muốn bỏ: sửa `MOT_MAY: false`.
 - Trang **NhatKy** ghi lại ai đăng nhập, mở file nào, lúc nào.
 
+## Mật khẩu 4 số cho từng gói (trang MatKhauGoi)
+| Gói (tên thư mục) | Mật khẩu 4 số | Tự đổi sau mấy ngày | Ngày đổi gần nhất |
+|---|---|---|---|
+| BÀI GIẢNG TRÌNH CHIẾU | (máy tự tạo) | 7 | (máy tự ghi) |
+
+- Người xem bấm vào gói từ trang chính thì phải nhập đúng 4 số. Sai 5 lần thì khoá 15 phút.
+- Đúng số ngày ở cột C thì máy tự đổi mật khẩu mới, cô mở bảng này để xem. Để trống cột C = không tự đổi.
+- Cô gõ đè mật khẩu khác lúc nào cũng được, số ngày đếm lại từ lúc đó. Mật khẩu cũ hết tác dụng sau khoảng 1 phút.
+- Thêm dòng = đặt mật khẩu cho gói khác. Xoá dòng = bỏ mật khẩu. **Đổi tên thư mục thì phải sửa tên ở đây**, nếu không gói sẽ không còn hỏi mật khẩu.
+
 ## Sửa Apps Script sau này
 Dán code mới → chạy lại hàm **caiDatLanDau** (cấp quyền mới nếu Google hỏi) → **Triển khai → Quản lý các bản triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai** (giữ nguyên link `/exec`).
 

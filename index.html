@@ -8,7 +8,7 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -63,9 +63,21 @@
   </div>
 </section>
 
+<!-- MẬT KHẨU 4 SỐ CỦA GÓI -->
+<div id="manPin" class="man-pin" role="dialog" aria-modal="true" aria-labelledby="pinTenGoi" hidden>
+  <form id="formPin" class="the-dang-nhap" autocomplete="off">
+    <h2 id="pinTenGoi"></h2>
+    <label for="oPin" class="phu">Nhập mật khẩu 4 số Ms cấp</label>
+    <input id="oPin" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button type="submit" id="nutPin" class="nut-chinh">Mở gói</button>
+    <p id="loiPin" class="loi" role="alert"></p>
+    <button type="button" id="nutHuyPin" class="nut-phu">Quay lại</button>
+  </form>
+</div>
+
 <div id="thongBao" class="thong-bao" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

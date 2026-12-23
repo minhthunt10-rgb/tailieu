@@ -15,6 +15,7 @@ var CAU_HINH = {
   MOT_MAY: true,         // true = mỗi email chỉ xem trên 1 máy cùng lúc (đăng nhập máy mới thì máy cũ bị thoát)
   SAI_TOI_DA: 5,         // nhập sai mật khẩu bao nhiêu lần thì khoá tạm
   PHUT_KHOA: 15,         // khoá tạm bao nhiêu phút
+  GIO_MO_GOI: 6,         // nhập đúng mật khẩu 4 số của gói thì dùng được bao nhiêu giờ (tối đa 6)
   MB_TOI_DA: 40          // file PDF lớn hơn số này (MB) sẽ báo lỗi
 };
 
@@ -74,6 +75,8 @@ function caiDatLanDau() {
   q.getRange('E:E').setNumberFormat('dd/mm/yyyy');
   var nk2 = bang.getSheetByName('NhatKy');
   if (nk2 && String(nk2.getRange('B1').getValue()) !== 'Email') nk2.getRange('B1').setValue('Email');
+  taoTrangPin(bang);
+  docPin(true);
   // Hẹn giờ 30 phút/lần tự chuyển sẵn file Word/PowerPoint mới sang PDF → người xem mở lần đầu nhanh hơn
   var coHen = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'chuanBiPdf'; });
   if (!coHen) ScriptApp.newTrigger('chuanBiPdf').timeBased().everyMinutes(30).create();
@@ -93,7 +96,7 @@ function doPost(e) {
     if (yc.viec === 'dangXuat') { xoaPhien(yc.token); return traVe({ ok: true }); }
     if (yc.viec === 'moTheoMa') return traVe(moTheoMa(yc.ma));
     var phien = layPhien(yc.token);
-    if (yc.viec === 'danhSach') return traVe(danhSach(phien, yc.id));
+    if (yc.viec === 'danhSach') return traVe(danhSach(phien, yc.id, yc.vaoGoi, yc.pin));
     if (yc.viec === 'moFile') return traVe(moFile(phien, yc.id, yc.token));
     if (yc.viec === 'ghiXem') return traVe(ghiXem(phien, yc.id));
     if (yc.viec === 'kiemPhien') return traVe({ ok: true, ten: phien.ten, email: phien.ma });
@@ -224,22 +227,109 @@ function layPhien(token) {
   return phien;
 }
 
-// ===== KIỂM TRA TÀI LIỆU CÓ NẰM TRONG GÓI ĐƯỢC XEM =====
+// ===== MẬT KHẨU 4 SỐ CỦA TỪNG GÓI (trang MatKhauGoi trong bảng tính) =====
+// Cột: A Gói (tên thư mục) | B Mật khẩu 4 số | C Tự đổi sau mấy ngày (trống = không tự đổi) | D Ngày đổi gần nhất
+// Gói không có dòng ở đây thì không hỏi mật khẩu. Xoá dòng = bỏ mật khẩu của gói.
+var TRANG_PIN = 'MatKhauGoi';
+function taoTrangPin(bang) {
+  if (bang.getSheetByName(TRANG_PIN)) return;
+  var s = bang.insertSheet(TRANG_PIN);
+  s.getRange('B:B').setNumberFormat('@');            // giữ số 0 ở đầu
+  s.getRange('D:D').setNumberFormat('dd/mm/yyyy hh:mm');
+  s.getRange(1, 1, 1, 4).setValues([['Gói (tên thư mục)', 'Mật khẩu 4 số', 'Tự đổi sau mấy ngày (trống = không tự đổi)', 'Ngày đổi gần nhất (máy tự ghi)']])
+    .setFontWeight('bold').setBackground('#fde7d3');
+  s.getRange(2, 1, 1, 3).setValues([['BÀI GIẢNG TRÌNH CHIẾU', '', 7]]);
+  s.setFrozenRows(1);
+  s.setColumnWidth(1, 280); s.setColumnWidth(2, 140); s.setColumnWidth(3, 300); s.setColumnWidth(4, 230);
+}
+function pinMoi(cu) {
+  var so;
+  do { so = ('000' + parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16) % 10000).slice(-4); } while (so === cu);
+  return so;
+}
+// Trả về {tên gói đã chuẩn hoá: mật khẩu}; tới hạn thì đổi mật khẩu mới và ghi lại vào bảng.
+// Cô tự gõ mật khẩu khác thì số ngày được đếm lại từ lúc đó.
+function docPin(docLai) {
+  var cache = CacheService.getScriptCache();
+  var luu = docLai ? null : cache.get('pinGoi');
+  if (luu) return JSON.parse(luu);
+  var khoa = LockService.getScriptLock();
+  khoa.waitLock(15000);
+  try {
+    var p = PropertiesService.getScriptProperties();
+    var s = SpreadsheetApp.openById(p.getProperty('BANG_TINH')).getSheetByName(TRANG_PIN);
+    var kq = {};
+    if (s) {
+      var vung = s.getDataRange(), gt = vung.getValues(), hien = vung.getDisplayValues();
+      var nho = JSON.parse(p.getProperty('PIN_DA_BIET') || '{}'), nhoMoi = {}, bay = new Date();
+      for (var i = 1; i < gt.length; i++) {
+        var ten = chuanHoa(gt[i][0]);
+        if (!ten) continue;
+        var pin = String(hien[i][1] || '').trim(), ngay = +gt[i][2] || 0, luc = gt[i][3];
+        if (/^\d{1,3}$/.test(pin)) pin = ('000' + pin).slice(-4);
+        if (!pin && !ngay) continue;
+        var doi = !pin;
+        if (pin && ngay) {
+          if (nho[ten] !== bam(pin) || !(luc instanceof Date)) s.getRange(i + 1, 4).setValue(bay);
+          else if (bay - luc >= ngay * 86400000) doi = true;
+        }
+        if (doi) {
+          pin = pinMoi(pin);
+          s.getRange(i + 1, 2).setNumberFormat('@').setValue(pin);
+          s.getRange(i + 1, 4).setValue(bay);
+        }
+        kq[ten] = pin; nhoMoi[ten] = bam(pin);
+      }
+      SpreadsheetApp.flush();
+      p.setProperty('PIN_DA_BIET', JSON.stringify(nhoMoi));
+    }
+    cache.put('pinGoi', JSON.stringify(kq), 60);
+    return kq;
+  } finally { khoa.releaseLock(); }
+}
+function pinCuaGoi(idGoi, docLai) {
+  var bang = docPin(docLai);
+  if (!Object.keys(bang).length) return '';
+  return bang[chuanHoa(DriveApp.getFolderById(idGoi).getName())] || '';
+}
+// Chặn nếu gói chứa tài liệu có mật khẩu mà người xem chưa nhập
+function canPin(idGoi, phien) {
+  var pin = pinCuaGoi(idGoi);
+  if (pin && CacheService.getScriptCache().get('moGoi:' + phien.ma + ':' + idGoi) !== bam(phien.het + '|' + pin)) throw new Error('CAN_PIN');
+}
+function nhapPin(idGoi, phien, nhap) {
+  var cache = CacheService.getScriptCache(), kSai = 'saiPin:' + phien.ma + ':' + idGoi;
+  var sai = +(cache.get(kSai) || 0);
+  if (sai >= CAU_HINH.SAI_TOI_DA) throw new Error('Nhập sai quá ' + CAU_HINH.SAI_TOI_DA + ' lần. Thử lại sau ' + CAU_HINH.PHUT_KHOA + ' phút.');
+  var pin = pinCuaGoi(idGoi, true);
+  if (!pin) return;
+  if (String(nhap) !== pin) {
+    sai++;
+    cache.put(kSai, String(sai), CAU_HINH.PHUT_KHOA * 60);
+    ghiNhatKy(phien, 'Nhập sai mật khẩu gói', '');
+    if (sai >= CAU_HINH.SAI_TOI_DA) throw new Error('Nhập sai quá ' + CAU_HINH.SAI_TOI_DA + ' lần. Thử lại sau ' + CAU_HINH.PHUT_KHOA + ' phút.');
+    throw new Error('Mật khẩu không đúng. Còn ' + (CAU_HINH.SAI_TOI_DA - sai) + ' lần thử.');
+  }
+  cache.remove(kSai);
+  cache.put('moGoi:' + phien.ma + ':' + idGoi, bam(phien.het + '|' + pin), Math.min(CAU_HINH.GIO_MO_GOI, 6) * 3600);
+}
+
+// ===== KIỂM TRA TÀI LIỆU CÓ NẰM TRONG GÓI ĐƯỢC XEM (trả về id gói, hoặc null) =====
 function thuocGoi(muc, phien) {
   var cache = CacheService.getScriptCache();
   var daBiet = cache.get('goiCua:' + muc.getId());
-  if (daBiet) return phien.goi.indexOf(daBiet) >= 0;
+  if (daBiet) return phien.goi.indexOf(daBiet) >= 0 ? daBiet : null;
   var hangDoi = [muc], daXem = {}, buoc = 0;
   while (hangDoi.length && buoc < 60) {
     var x = hangDoi.shift(); buoc++;
     var id = x.getId();
     if (daXem[id]) continue;
     daXem[id] = 1;
-    if (phien.goi.indexOf(id) >= 0) { cache.put('goiCua:' + muc.getId(), id, 3600); return true; }
+    if (phien.goi.indexOf(id) >= 0) { cache.put('goiCua:' + muc.getId(), id, 3600); return id; }
     var cha = x.getParents();
     while (cha.hasNext()) hangDoi.push(cha.next());
   }
-  return false;
+  return null;
 }
 
 function soSanhTen(a, b) {
@@ -247,9 +337,14 @@ function soSanhTen(a, b) {
 }
 
 // ===== DANH SÁCH THƯ MỤC / FILE =====
-function danhSach(phien, id) {
+// vaoGoi = vừa bấm vào gói từ trang chính → gói có mật khẩu thì luôn hỏi lại
+function danhSach(phien, id, vaoGoi, pin) {
   var tm = DriveApp.getFolderById(id);
-  if (!thuocGoi(tm, phien)) throw new Error('Email của bạn không được xem thư mục này.');
+  var idGoi = thuocGoi(tm, phien);
+  if (!idGoi) throw new Error('Email của bạn không được xem thư mục này.');
+  if (pin) nhapPin(idGoi, phien, pin);
+  else if (vaoGoi && pinCuaGoi(idGoi)) throw new Error('CAN_PIN');
+  canPin(idGoi, phien);
   var thuMuc = [], tep = [];
   var a = tm.getFolders();
   while (a.hasNext()) {
@@ -273,7 +368,9 @@ function moFile(phien, id, token) {
   var tep = DriveApp.getFileById(id);
   var loai = loaiTep(tep);
   if (!loai) throw new Error('Loại file này chưa xem được.');
-  if (!thuocGoi(tep, phien)) throw new Error('Email của bạn không được xem tài liệu này.');
+  var idGoi = thuocGoi(tep, phien);
+  if (!idGoi) throw new Error('Email của bạn không được xem tài liệu này.');
+  canPin(idGoi, phien);
   if (loai === 'baigiang') {
     ghiNhatKy(phien, 'Mở bài giảng', tep.getName());
     return { ok: true, loai: 'baigiang', ten: tep.getName().replace(DUOI_BAI_GIANG, ''), noiDung: tep.getBlob().getDataAsString('UTF-8') };
@@ -407,13 +504,16 @@ function ghiNhatKy(phien, viec, taiLieu) {
 // Người xem mở file từ bản đã lưu trên máy: vẫn kiểm quyền + ghi nhật ký
 function ghiXem(phien, id) {
   var tep = DriveApp.getFileById(id);
-  if (!thuocGoi(tep, phien)) throw new Error('Email của bạn không được xem tài liệu này.');
+  var idGoi = thuocGoi(tep, phien);
+  if (!idGoi) throw new Error('Email của bạn không được xem tài liệu này.');
+  canPin(idGoi, phien);
   ghiNhatKy(phien, 'Xem (bản đã lưu trên máy)', tep.getName());
   return { ok: true };
 }
 
 // Chạy tự động 30 phút/lần (hẹn giờ tạo trong caiDatLanDau): chuyển sẵn Word/PowerPoint sang PDF
 function chuanBiPdf() {
+  try { docPin(true); } catch (e) { Logger.log('Chưa kiểm được mật khẩu gói: ' + e); }   // tới hạn thì đổi mật khẩu 4 số
   var batDau = Date.now();
   var goc = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('THU_MUC_GOC'));
   var hangDoi = [goc], daLam = 0;
