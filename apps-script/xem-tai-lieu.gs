@@ -86,7 +86,7 @@ function caiDatLanDau() {
 
 // ===== NHẬN YÊU CẦU TỪ TRANG XEM =====
 function doGet() {
-  return traVe({ ok: true, ten: 'Kho tài liệu xem online – máy chủ đang chạy' });
+  return traVe({ ok: true, ten: 'Kho tài liệu xem online – máy chủ đang chạy', phienBan: '2026-12-23-pin', coTrangPin: coTrangPin() });
 }
 
 function doPost(e) {
@@ -241,6 +241,11 @@ function taoTrangPin(bang) {
   s.getRange(2, 1, 1, 3).setValues([['BÀI GIẢNG TRÌNH CHIẾU', '', 7]]);
   s.setFrozenRows(1);
   s.setColumnWidth(1, 280); s.setColumnWidth(2, 140); s.setColumnWidth(3, 300); s.setColumnWidth(4, 230);
+}
+// Chỉ báo đã có trang MatKhauGoi hay chưa (không lộ mật khẩu) – để kiểm tra sau khi Deploy
+function coTrangPin() {
+  try { return !!SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('BANG_TINH')).getSheetByName(TRANG_PIN); }
+  catch (e) { return false; }
 }
 function pinMoi(cu) {
   var so;
