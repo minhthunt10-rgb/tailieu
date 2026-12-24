@@ -86,7 +86,7 @@ function caiDatLanDau() {
 
 // ===== NHẬN YÊU CẦU TỪ TRANG XEM =====
 function doGet() {
-  return traVe({ ok: true, ten: 'Kho tài liệu xem online – máy chủ đang chạy', phienBan: '2026-12-23-pin', coTrangPin: coTrangPin() });
+  return traVe({ ok: true, ten: 'Kho tài liệu xem online – máy chủ đang chạy', phienBan: '2026-12-24-goi-moi', coTrangPin: coTrangPin() });
 }
 
 function doPost(e) {
@@ -95,11 +95,11 @@ function doPost(e) {
     if (yc.viec === 'dangNhap') return traVe(dangNhap(yc.email, yc.matKhau));
     if (yc.viec === 'dangXuat') { xoaPhien(yc.token); return traVe({ ok: true }); }
     if (yc.viec === 'moTheoMa') return traVe(moTheoMa(yc.ma));
-    var phien = layPhien(yc.token);
+    var phien = layPhien(yc.token, yc.viec === 'kiemPhien');   // mở trang = đọc lại quyền + gói mới ngay
     if (yc.viec === 'danhSach') return traVe(danhSach(phien, yc.id, yc.vaoGoi, yc.pin));
     if (yc.viec === 'moFile') return traVe(moFile(phien, yc.id, yc.token));
     if (yc.viec === 'ghiXem') return traVe(ghiXem(phien, yc.id));
-    if (yc.viec === 'kiemPhien') return traVe({ ok: true, ten: phien.ten, email: phien.ma });
+    if (yc.viec === 'kiemPhien') return traVe({ ok: true, ten: phien.ten, email: phien.ma, goi: phien.dsGoi });
     throw new Error('Yêu cầu không hợp lệ.');
   } catch (err) {
     return traVe({ ok: false, loi: String(err && err.message || err) });
@@ -204,7 +204,7 @@ function donPhienCu(props) {
 }
 
 // Mỗi yêu cầu: kiểm tra phiên; cứ 10 phút đọc lại bảng tính — cô xoá dòng, đổi mật khẩu hay đổi gói là có hiệu lực
-function layPhien(token) {
+function layPhien(token, docLai) {
   if (!token) throw new Error('HET_PHIEN');
   var props = PropertiesService.getScriptProperties();
   var s = props.getProperty('t:' + token);
@@ -215,14 +215,18 @@ function layPhien(token) {
     xoaPhien(token); throw new Error('MAY_KHAC');
   }
   var cache = CacheService.getScriptCache();
-  if (!cache.get('kt:' + token)) {
+  if (docLai || !cache.get('kt:' + token)) {
     var quyen;
-    try { quyen = timQuyen(phien.ma); } catch (e) { xoaPhien(token); throw new Error('HET_QUYEN'); }
+    try { quyen = timQuyen(phien.ma); } catch (e) {
+      if (!/không đúng|hết hạn/.test(e.message)) throw e;   // Google lỗi tạm thời: chặn lần này, không xoá phiên
+      xoaPhien(token); throw new Error('HET_QUYEN');
+    }
     if (!quyen.goi.length || bam(quyen.mk) !== phien.mk) { xoaPhien(token); throw new Error('HET_QUYEN'); }
     phien.ten = quyen.ten;
     phien.goi = quyen.goi.map(function (g) { return g.id; });
     props.setProperty('t:' + token, JSON.stringify(phien));
     cache.put('kt:' + token, '1', 600);
+    phien.dsGoi = quyen.goi;   // [{id, ten}] – chỉ trả về trang, không lưu vào phiên
   }
   return phien;
 }

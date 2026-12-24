@@ -130,6 +130,19 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     if (phien.goi.length === 1) moThuMuc(phien.goi[0], true); else veGoc();
   }
 
+  // Mở lại trang bằng phiên cũ: hỏi máy chủ danh sách gói hiện tại (gói mới thêm tự hiện, khỏi đăng nhập lại)
+  function lamMoiGoi() {
+    var token = phien.token;
+    goi({ viec: 'kiemPhien', token: token }).then(function (d) {
+      if (!phien || phien.token !== token || !d.goi || !d.goi.length) return;
+      if (JSON.stringify(d.goi) === JSON.stringify(phien.goi)) return;
+      phien.goi = d.goi; luuPhien();
+      if (duong.length) veDuongDan(); else veGoc();
+    }).catch(function (err) {
+      if (phien && phien.token === token && /^(HET_PHIEN|MAY_KHAC|HET_QUYEN)$/.test(err.message)) xuLyLoi(err);
+    });
+  }
+
   // ---------- Mở tài liệu theo mã (link từ nhà sách: ?ma=HK12D1) – KHÔNG cần đăng nhập ----------
   // Máy chủ chỉ mở file trong kho có tên BẮT ĐẦU bằng mã, ví dụ "HK12D1 - Đề ôn HKI lớp 12 số 1 (HS)".
   var maCanTim = (function () {
@@ -562,6 +575,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     if (yc.viec === 'danhSach' && yc.id === 'g1' && yc.vaoGoi && yc.pin !== '0427') return cho(null).then(function () { throw new Error(yc.pin ? 'Mật khẩu không đúng. Còn 4 lần thử. (Chế độ thử: 0427)' : 'CAN_PIN'); });
     if (yc.viec === 'danhSach') return cho(Object.assign({ ok: true }, TM[yc.id]));
     if (yc.viec === 'dangXuat') return cho({ ok: true });
+    if (yc.viec === 'kiemPhien') return cho({ ok: true, goi: GOI.concat({ id: 'g3', ten: 'GÓI MỚI THÊM (thử)' }) });
     if (yc.viec === 'ghiXem') return cho({ ok: true });
     if (yc.viec === 'moTheoMa') {
       if (!/^HK12D[12]$/.test(yc.ma)) return cho(null).then(function () { throw new Error('Không tìm thấy tài liệu mã ' + yc.ma + '. (Chế độ thử: mã HK12D1 hoặc HK12D2)'); });
@@ -591,6 +605,6 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
   // ---------- Khởi động ----------
   phien = docPhien();
   if (maCanTim) moTheoMa(maCanTim);
-  else if (phien) vaoThuVien(); else hienMan('manDangNhap');
+  else if (phien) { vaoThuVien(); lamMoiGoi(); } else hienMan('manDangNhap');
   if (CHE_DO_THU && !maCanTim) $('loiDangNhap').textContent = 'Chế độ thử (chưa nối máy chủ) – email @gmail.com bất kỳ, mật khẩu 123456';
 })();
