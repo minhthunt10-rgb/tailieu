@@ -592,6 +592,7 @@ D.sections.forEach(function(sec){
   else if(sec.type === 'wordform') wfSec(sec);
   else if(sec.type === 'odd') oddSec(sec);
   else if(sec.type === 'gapfill') gapSec(sec);
+  else if(({ quiz:1, fill:1, gapx:1, order:1, read:1 })[sec.type]) ({ quiz:quizSec, fill:fillSec, gapx:gapxSec, order:orderSec, read:readSec })[sec.type](sec);
   else { if(sec.story) storySlide(sec); mcqSec(sec); }
 });
 if(D.mystery && D.mystery.name) divSlide({ name:D.mystery.name, task:'Đọc định nghĩa, viết từ trong bảng từ vựng. Ghép chữ cái đầu của 8 đáp án để tìm TỪ BÍ ẨN – chủ đề của cả unit.' });
