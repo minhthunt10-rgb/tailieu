@@ -440,8 +440,8 @@ function tableSec(sec){
   }
 }
 function collocSec(sec){
-  var h = '<div class="chip">' + esc(sec.chip) + '</div><div class="kh" style="left:48px"><b>Khung 1 – Động từ</b><div>' + esc(sec.box1) + '</div></div>'
-    + '<div class="kh k2" style="left:652px"><b>Khung 2 – Từ / Cụm từ</b><div>' + esc(sec.box2) + '</div></div>', st = [];
+  var h = '<div class="chip">' + esc(sec.chip) + '</div><div class="kh" style="left:48px"><b>' + esc(sec.tt1 || 'Khung 1 – Động từ') + '</b><div>' + esc(sec.box1) + '</div></div>'
+    + '<div class="kh k2" style="left:652px"><b>' + esc(sec.tt2 || 'Khung 2 – Từ / Cụm từ') + '</b><div>' + esc(sec.box2) + '</div></div>', st = [];
   sec.ans.forEach(function(a, i){ var x = 48 + Math.floor(i / 5) * 610, y = 246 + (i % 5) * 66;
     h += '<div class="cg" style="left:' + x + 'px;top:' + y + 'px"><i>' + (i + 1) + '</i><span class="rv" id="c' + i + '">' + esc(a[0]) + ' <em>(' + esc(a[1]) + ')</em></span></div>';
     st.push({ sel:['#c' + i], say:a[0], snd:'ok' }); });
@@ -593,15 +593,15 @@ D.sections.forEach(function(sec){
   else { if(sec.story) storySlide(sec); mcqSec(sec); }
 });
 if(D.mystery && D.mystery.name) divSlide({ name:D.mystery.name, task:'Đọc định nghĩa, viết từ trong bảng từ vựng. Ghép chữ cái đầu của 8 đáp án để tìm TỪ BÍ ẨN – chủ đề của cả unit.' });
-(function(){ var M = D.mystery, h = '<div class="chip">BÀI 8 · Ô CHỮ MẬT MÃ</div><div class="vt" style="top:90px;font-size:24px">Đọc định nghĩa → viết từ. Ghép chữ cái đầu → TỪ BÍ ẨN</div>', st = [];
+(function(){ if(!D.mystery || !D.mystery.items.length) return; var M = D.mystery, h = '<div class="chip">BÀI 8 · Ô CHỮ MẬT MÃ</div><div class="vt" style="top:90px;font-size:24px">Đọc định nghĩa → viết từ. Ghép chữ cái đầu → TỪ BÍ ẨN</div>', st = [];
   M.items.forEach(function(it, i){ var y = 140 + i * 58;
     h += '<div class="mq" style="top:' + y + 'px"><div class="d">' + (i + 1) + '. ' + esc(it.def) + '</div><div class="bx"></div><div class="a rv" id="a' + i + '"><b>' + esc(it.ans[0].toUpperCase()) + '</b>' + esc(it.ans.slice(1)) + '</div><img class="rv" id="p' + i + '" src="' + IMG(it.img) + '" alt=""></div>';
     st.push({ sel:['#a' + i, '#p' + i], say:it.ans, snd:'pop' }); });
   h += '<div class="secret fitx rv" id="sec">' + '<span>' + esc(M.secret) + ' = ' + esc(M.secretVi) + '</span></div>';
   st.push({ sel:['#sec'], say:M.secret.toLowerCase(), snd:'win', fx:'confetti' });
   S.push({ html:h, steps:st, notes:'Mỗi lần bấm hiện 1 đáp án; lần cuối hiện TỪ BÍ ẨN.\n' + M.items.map(function(x){ return x.ans; }).join(', ') + ' → ' + M.secret + '\n' + M.note }); })();
-if(D.extra && D.extra.length){ divSlide({ name:'Bài tập làm thêm', task:D.extra.length + ' bài (Exercise ' + D.extra[0].chip.match(/\d+/)[0] + '–' + D.extra[D.extra.length - 1].chip.match(/\d+/)[0] + '), theo đúng thứ tự phần C trong file của HS.' });
-  D.extra.forEach(function(sec){ divSlide(sec); ({ quiz:quizSec, fill:fillSec, gapfill:gapSec, gapx:gapxSec, order:orderSec, read:readSec })[sec.type](sec); }); }
+if(D.extra && D.extra.length){ divSlide({ name:D.extraTitle || 'Bài tập làm thêm', task:D.extraTask || D.extra.length + ' bài (Exercise ' + D.extra[0].chip.match(/\d+/)[0] + '–' + D.extra[D.extra.length - 1].chip.match(/\d+/)[0] + '), theo đúng thứ tự phần C trong file của HS.' });
+  D.extra.forEach(function(sec){ if(!sec.tiep) divSlide(sec); ({ colloc:collocSec, table:tableSec, quiz:quizSec, fill:fillSec, gapfill:gapSec, gapx:gapxSec, order:orderSec, read:readSec })[sec.type](sec); }); }
 S.push({ cls:'end', steps:[], notes:'Kết thúc. Giao bài về nhà.', html:'<h1>Well done! 🎉</h1><div class="hw">' + esc(D.homework) + '</div><div class="q">“Education is our passport to the future.” – Malcolm X</div><img class="abs big" src="logo.png" alt="">' });
 
 /* ---------- trình chiếu ---------- */
