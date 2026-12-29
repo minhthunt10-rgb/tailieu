@@ -128,7 +128,29 @@ function pick(){ if(!CAN) return; var vs = speechSynthesis.getVoices();
   VOICE = vs.filter(function(v){ return /en-GB/i.test(v.lang) && /Google|Natural|Online/i.test(v.name); })[0]
        || vs.filter(function(v){ return /en-GB/i.test(v.lang); })[0] || vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null; }
 if(CAN){ pick(); speechSynthesis.onvoiceschanged = pick; }
-function say(t, rate){ if(!CAN || !t) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t);
+
+/* ---------- AUDIO GỐC CỦA SÁCH: từng câu / cả bài ---------- */
+var AU = {}, A = null, AT = 0, NUT = null, CUOI = null, HET = 0;
+function napA(xong){ var loi = function(){ alert('Chưa tải được audio. Ms về Kho mở lại bài này nhé.'); };
+  try{ var q = indexedDB.open('gwe-bai-giang-am', 1); q.onupgradeneeded = function(){ q.result.createObjectStore('am', {keyPath: 'k'}); }; q.onerror = loi;
+    q.onsuccess = function(){ var g = q.result.transaction('am').objectStore('am').get(D.amK || ''); g.onerror = loi; g.onsuccess = function(){ q.result.close(); if(!g.result) return xong ? loi() : 0; D.audio = g.result.audio; if(xong) xong(); }; }; }catch(e){ loi(); } }
+if(D.clips && !D.audio) napA();
+function layA(t){ if(!AU[t]){ var b = atob(D.audio[t]), n = b.length, u = new Uint8Array(n); while(n--) u[n] = b.charCodeAt(n); AU[t] = new Audio(URL.createObjectURL(new Blob([u], {type: 'audio/mpeg'}))); AU[t].preload = 'auto'; } return AU[t]; }
+function dungA(){ clearInterval(AT); if(A) A.pause(); if(NUT){ NUT.classList.remove('on'); var p = NUT.querySelector('.pl'); if(p) p.textContent = '▶ Nghe tiếp'; } A = null; NUT = null; }
+function gio(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function ve(t){ var k = D.clips[t.dataset.c], v = +(t.dataset.v || 0); t.querySelector('.ray i').style.width = v / (k[2] - k[1]) * 100 + '%'; t.querySelector('.gio').textContent = gio(v) + ' / ' + gio(k[2] - k[1]); }
+function choi(c, r, nut, tu){ if(!D.audio){ napA(function(){ choi(c, r, nut, tu); }); return; } dungA(); if(CAN) speechSynthesis.cancel(); var k = D.clips[c], a = layA(k[0]), dai = nut && nut.classList.contains('thanh'); A = a; NUT = nut; if(!dai) CUOI = [c, r, nut];
+  a.playbackRate = r || 1; a.currentTime = k[1] + (tu || 0); if(nut) nut.classList.add('on'); if(dai) nut.querySelector('.pl').textContent = '❚❚ Dừng';
+  var p = a.play(); if(p && p.catch) p.catch(function(){});
+  AT = setInterval(function(){ if(A !== a) return; if(a.currentTime < k[1] - .3) return; var v = a.currentTime - k[1]; if(dai){ nut.dataset.v = v; ve(nut); } if(a.currentTime >= k[2] || a.ended){ if(dai){ nut.dataset.v = 0; ve(nut); } dungA(); if(dai) nut.querySelector('.pl').textContent = '▶ Nghe lại'; } }, 25); }
+function bamA(e){ var g = e.target.closest('.ng'), t = e.target.closest('.thanh'); if(!g && !t) return; e.stopPropagation(); e.preventDefault();
+  if(g){ if(NUT === g) dungA(); else choi(g.dataset.c, +(g.dataset.r || 1), g); return; }
+  var dang = NUT === t, v = +(t.dataset.v || 0), r = +(t.dataset.r || 1), k = D.clips[t.dataset.c], b = e.target;
+  if(b.closest('.pl')){ if(dang) dungA(); else choi(t.dataset.c, r, t, v); }
+  else if(b.closest('.lui')) choi(t.dataset.c, r, t, Math.max(0, v - 5));
+  else if(b.closest('.cham')){ r = r === 1 ? .8 : 1; t.dataset.r = r; b.closest('.cham').classList.toggle('on', r !== 1); if(dang) A.playbackRate = r; }
+  else if(b.closest('.ray')){ var q = t.querySelector('.ray').getBoundingClientRect(); choi(t.dataset.c, r, t, (e.clientX - q.left) / q.width * (k[2] - k[1])); } }
+function say(t, rate){ if(t && D.clips && t.charAt(0) === '@'){ later(function(){ choi(t.slice(1), 1, null); }, 0); return; } dungA(); if(!CAN || !t) return; speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t);
   u.lang = VOICE ? VOICE.lang : 'en-GB'; if(VOICE) u.voice = VOICE; u.rate = rate || 0.85; speechSynthesis.speak(u); }
 var SFX = true, VO = true;
 try{ SFX = localStorage.getItem('gwe-bg-sfx') !== '0'; VO = localStorage.getItem('gwe-bg-voice') !== '0'; }catch(e){}
@@ -142,7 +164,7 @@ function confetti(){ var box = document.createElement('div'), em = ['🎉','⭐'
 var cur = 0, step = 0, stage = $('stage'), timers = [];
 function clearT(){ timers.forEach(clearTimeout); timers = []; }
 function later(f, d){ if(d > 0) timers.push(setTimeout(f, d)); else f(); }
-function render(dir){
+function render(dir){ dungA();
   clearT(); if(CAN) speechSynthesis.cancel();
   var s = S[cur];
   stage.innerHTML = '<div class="sl ' + (dir < 0 ? 'back ' : '') + (s.cls || '') + '">' + s.html + (s.nologo ? '' : '<img class="logo" src="logo.png" alt="">') + FOOT + WM + '</div>';
@@ -172,6 +194,7 @@ function fit(){ var W = innerWidth, H = innerHeight - 52, k = Math.min(W / 1280,
 addEventListener('resize', fit); fit();
 /* Bấm nửa TRÁI slide = lùi lại · nửa PHẢI = tiếp */
 function benTrai(e){ var r = stage.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; }
+stage.addEventListener('click', bamA, true);
 stage.addEventListener('click', function(e){ var b = e.target.closest('.spk'); if(b){ say(b.getAttribute('data-say'), 0.8); return; } if(benTrai(e)) prev(); else next(); });
 if(NGUOI){ $('bBack').hidden = false; $('bBack').onclick = function(){ /* mở ở tab mới thì đóng tab, quay về trang tài liệu */ try{ if(window.opener && !window.opener.closed){ window.close(); return; } }catch(e){} location.href = '../index.html'; }; }
 $('bNext').onclick = next; $('bPrev').onclick = prev;
@@ -183,6 +206,7 @@ $('bVoice').onclick = function(){ VO = !VO; if(!VO && CAN) speechSynthesis.cance
 labels();
 addEventListener('keydown', function(e){
   var k = e.key;
+  if((k === 'r' || k === 'R') && CUOI){ choi(CUOI[0], CUOI[1], CUOI[2]); return; }
   if(k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter'){ e.preventDefault(); next(); }
   else if(k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace'){ e.preventDefault(); prev(); }
   else if(k === 'n' || k === 'N'){ $('bNotes').click(); }

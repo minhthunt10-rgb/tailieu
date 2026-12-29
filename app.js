@@ -315,18 +315,39 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbykC4POgi3cmzLAL2wHT6in32
     }).catch(function () {});
   }
   function xoaKho() {
+    try { indexedDB.deleteDatabase('gwe-bai-giang-am'); } catch (e) {}
     moKho().then(function (db) { db.transaction(KHO_MAY.bang, 'readwrite').objectStore(KHO_MAY.bang).clear(); }).catch(function () {});
   }
 
   // ---------- Trang xem ----------
   // Bài giảng trình chiếu (.baigiang.json): lấy nội dung sau khi đăng nhập, mở trang bai-giang/ ở TAB MỚI (cô dặn 2026-12-22).
   // Tab mới mở ngay lúc bấm (kẻo trình duyệt chặn cửa sổ bật lên); dữ liệu gửi qua localStorage một lần (?k=…), trang bài giảng đọc xong xoá ngay.
+  // Bài có audio (slide Listening): phần audio quá lớn cho localStorage nên để trong IndexedDB, np.html đọc theo amK. Giữ 3 bài gần nhất, tối đa 12 giờ.
+  function catAudio(data) {
+    if (!data.audio) return Promise.resolve(data);
+    var am = data.audio, k = 'am-' + Date.now();
+    delete data.audio; data.amK = k;
+    return new Promise(function (ok, loi) {
+      var r = indexedDB.open('gwe-bai-giang-am', 1), hong = function () { loi(new Error('Máy này chưa lưu được audio của bài. Hãy thử lại bằng Chrome, không dùng cửa sổ ẩn danh.')); };
+      r.onupgradeneeded = function () { r.result.createObjectStore('am', { keyPath: 'k' }); };
+      r.onerror = hong;
+      r.onsuccess = function () {
+        var g = r.result.transaction('am', 'readwrite'), b = g.objectStore('am'), q = b.getAllKeys();
+        q.onsuccess = function () {
+          q.result.sort().reverse().forEach(function (x, i) { if (i >= 2 || Date.now() - x.slice(3) > 432e5) b.delete(x); });
+          b.put({ k: k, audio: am });
+        };
+        g.oncomplete = function () { r.result.close(); ok(data); };
+        g.onerror = g.onabort = function () { r.result.close(); hong(); };
+      };
+    });
+  }
   function moBaiGiang(t) {
     var w = null; try { w = window.open('about:blank', '_blank'); } catch (e) {}
     if (w) { try { w.document.write('<p style="font:18px Arial;padding:24px">Đang mở bài giảng…</p>'); } catch (e) {} }
     thongBao('Đang mở bài giảng…');
-    goi({ viec: 'moFile', token: phien.token, id: t.id }).then(function (d) {
-      var goi1 = JSON.stringify({ data: JSON.parse(d.noiDung), nguoi: { ten: phien.ten, email: phien.email } });
+    goi({ viec: 'moFile', token: phien.token, id: t.id }).then(function (d) { return catAudio(JSON.parse(d.noiDung)); }).then(function (data) {
+      var goi1 = JSON.stringify({ data: data, nguoi: { ten: phien.ten, email: phien.email } });
       if (w && !w.closed) {
         var k = 'gwe-bg-' + Date.now();
         try { Object.keys(localStorage).forEach(function (x) { if (x.indexOf('gwe-bg-') === 0) localStorage.removeItem(x); }); localStorage.setItem(k, goi1); }
